@@ -50,6 +50,9 @@ button small{display:block;font-size:10px}
 #cal .ev{display:flex;gap:8px;font-size:16px;word-break:break-all}
 #cal .ev span{flex:none;width:3.4em}
 #cal button{flex:none;min-height:44px}
+#body.home{background:#38424d;color:#f3f2e5}
+#body.home *{color:#f3f2e5}
+#body.home canvas{image-rendering:pixelated!important}
 </style></head><body>
 <div class="phone"><div class="ear"></div>
 <div class="scr"><div class="top"><span>▮▮▮</span><span id="clock"></span><span id="mode">電池▮▮</span></div><div id="body"></div><div class="soft"><span id="sl"></span><span id="sm"></span><span id="sr"></span></div></div>
@@ -73,18 +76,19 @@ button small{display:block;font-size:10px}
 <label>スクリプトのURL<input id="c-url" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
 <label>合言葉<input id="c-key" type="password" autocomplete="off"></label>
 <button id="c-save">保存してつなぐ</button><button id="c-off">接続を消す</button></div></div>
-<input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="kiroku" accept=".json,application/json" hidden>
 <script>
 const $=i=>document.getElementById(i), body=$('body');
 const labels={1:'',2:'▲',3:'',4:'◀',5:'',6:'▶',7:'',8:'▼',9:'','*':'',0:'','#':''};
 for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=k+'<small>'+labels[k]+'</small>';$('keys').append(b)}
 let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-let screen='home',cur=0,photo=null;
-const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','写メ','地図','書き出し','同期設定','読み込み','カレンダー','認証アプリ'],go=['ryori','hoshii','rouhi','ashita','cam','map','export','sync','import','cal','auth'];
+let screen='home',cur=0;
+const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','カレンダー','認証アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','cal','auth','settings'];
+const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import']];let sub=0;
+function pickConf(i){sub=i;const to=conf[i][1];if(to==='sync'){render();openSync()}else show(to)}
 function openApp(i){$('frame').src=go[i]+'.html';$('appname').textContent=menu[i];$('app').hidden=false}
 function closeApp(){$('app').hidden=true;$('frame').src='about:blank';setTimeout(sync,500)}
-function pick(i){cur=i;if(go[i]==='auth'){location.href='googleauthenticator://';return render()}if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else show(go[i])}
+function pick(i){cur=i;if(go[i]==='auth'){location.href='googleauthenticator://';return render()}if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else{sub=0;show(go[i])}}
 function soft(l,m,r){$('sl').textContent=l;$('sm').textContent=m;$('sr').textContent=r}
 function el(t,c){const e=document.createElement('div');e.textContent=t;if(c)e.className=c;return e}
 let dump=null;
@@ -92,7 +96,7 @@ function readRyori(){return new Promise((ok,ng)=>{const o=indexedDB.open('pochi-
 async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
 function exportMsg(m){if(screen!=='export')return;body.textContent=m;soft('コピー','書き出し','戻る')}
 function exportKey(k){
- if(k==='R1')return show('menu');if(!dump)return;
+ if(k==='R1')return show('settings');if(!dump)return;
  if(k==='L1')return navigator.clipboard.writeText(dump).then(()=>exportMsg('コピーしました'),()=>exportMsg('コピーできませんでした'));
  if(k!=='ok')return;
  const f=new File([dump],'pochi-data.txt',{type:'text/plain'});
@@ -152,66 +156,38 @@ $('c-reload').onclick=()=>{$('cal').scrollTop=0;calCall({action:'list'})};
 $('c-off').onclick=()=>{localStorage.removeItem('pochi.cal');localStorage.removeItem('pochi.cal.cache');$('c-list').textContent='';$('c-url').value='';$('c-key').placeholder='';calMsg('接続を消しました')};
 $('c-close').onclick=()=>{$('cal').hidden=true};
 function show(s){screen=s;render();if(s==='export'){exportMsg('準備中…');prepare()}}
-const DOG=[
-'................',
-'..###......###..',
-'.#ooo######ooo#.',
-'.#oo#wwwwww#oo#.',
-'.#o#wwwwwwww#o#.',
-'..#wwwwwwwwww#..',
-'..#wwewwwweww#..',
-'..#wwewwwweww#..',
-'..#pwwwnnwwwp#..',
-'..#wwwwwwwwww#..',
-'...#wwwwwwww#...',
-'....########....',
-'...##......##...'];
+
 let petJump=0;
 function petCanvas(){
- const c=document.createElement('canvas');c.width=64;c.height=36;c.style.width='100%';c.setAttribute('aria-label','待ち受けの子犬');
- const x=c.getContext('2d');let t=0,pos=24,dir=1;
- const col={'#':'#17191b',o:'#a8724f',w:'#fffaf2',e:'#17191b',n:'#17191b',p:'#ff4fc3'};
+ const c=document.createElement('canvas');c.width=73;c.height=52;c.style.width='100%';c.setAttribute('aria-label','待ち受けのラッコ');
+ const x=c.getContext('2d');let t=0;const C='#f3f2e5',B='#38424d';
+ const im=new Image();im.onload=()=>draw();im.src='o.png';
  const dot=(a,b,color,w=1,h=1)=>{x.fillStyle=color;x.fillRect(a,b,w,h)};
  const heart=(a,b)=>{['.#.#.','#####','.###.','..#..'].forEach((r,j)=>[...r].forEach((v,i)=>v==='#'&&dot(a+i,b+j,'#ff4fc3')))};
  function draw(){
-  const hr=new Date().getHours(),sleep=(hr>=23||hr<6)&&!petJump,walk=!sleep&&!petJump&&t%40<26;
-  if(walk){pos+=dir;if(pos>=47||pos<=1)dir=-dir}
-  const up=petJump?[0,4,7,8,7,4,0,0][8-petJump]||0:0,bob=walk?t%2:(sleep?Math.floor(t/5)%2:0),top=21-up-(sleep?-1:bob);
-  x.clearRect(0,0,64,36);dot(0,34,'#8a8e92',64,1);
-  DOG.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='.')return;let k=col[v];
-   if(v==='e'&&(sleep||t%17===0))k=j===7?col['#']:col.w;
-   if(j===12&&walk&&(t%2)===(i<8?0:1))return;
-   dot(pos+i,top+j,k)}));
-  if(petJump){heart(pos+6,top-6);petJump--}
-  if(sleep){x.fillStyle='#17191b';x.font='8px monospace';x.fillText('z',pos+15,top-(t%8<4?0:2));x.fillText('Z',pos+19,top-6)}
+  const hr=new Date().getHours(),sleep=(hr>=23||hr<6)&&!petJump,shut=sleep||t%23<2;
+  const up=petJump?[0,3,5,7,5,3,0,0][8-petJump]||0:0;
+  const left=4+Math.round(Math.sin(t/17)*3),top=14-up+Math.round(Math.sin(t/(sleep?7:4))*1.3);
+  x.clearRect(0,0,73,52);
+  if(im.complete&&im.naturalWidth){
+   x.drawImage(im,left,top);
+   if(!sleep&&t%20<10){x.clearRect(left,top+25,16,9);x.drawImage(im,0,25,16,9,left,top+25-(t%4<2?1:0),16,9)}
+   if(shut){dot(left+50,top+4,C,2,2);dot(left+57,top+5,C,2,2);dot(left+49,top+5,B,4,1);dot(left+56,top+6,B,4,1)}
+  }
+  for(let k=0;k<5;k++){const w=(t+k*9)%30;dot((k*17+Math.floor(t/3))%68,47+(k%2)*3,C,w<15?4:2,1)}
+  if(sleep){const f=Math.floor(t/4)%2,z=(a,b,s)=>{dot(a,b,C,s,1);for(let k=1;k<s-1;k++)dot(a+s-1-k,b+k,C);dot(a,b+s-1,C,s,1)};z(left+39,top-f,4);z(left+35,top-7-f,5)}
+  if(petJump){heart(left+40,top-2);petJump--}
   t++}
  c.onclick=()=>{petJump=8;beep(1500,.1)};
- draw();const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);if(!document.hidden)draw()},220);
+ draw();const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);if(!document.hidden)draw()},200);
  return c}
 function render(){
- body.textContent='';body.classList.toggle('home',screen==='home');body.classList.toggle('menu',screen==='menu');
+ body.textContent='';body.classList.toggle('home',screen==='home');body.classList.toggle('menu',screen==='menu'||screen==='settings');
  if(screen==='home'){const d=new Date(),big=el('','bigclock');big.id='bigclock';body.append(el((d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')','bigdate'),big,petCanvas());clockBig();soft('メニュー','','')}
  if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)+'. '+m,i===cur?'sel':'')));body.querySelector('.sel')?.scrollIntoView({block:'nearest'});soft('','選択','戻る')}
+ if(screen==='settings'){conf.forEach((m,i)=>body.append(el((i+1)+'. '+m[0],i===sub?'sel':'')));soft('','選択','戻る')}
  if(screen==='import'){body.append(el(importMsg));soft('','選ぶ','戻る')}
- if(screen==='map')mapDraw();
- if(screen==='cam'){if(photo)body.append(photo);else body.append(el('\n[決定]で写真を撮る／選ぶ\nドットの写メになります'));soft('','撮る','戻る')}
 }
-let lat=35.6812,lon=139.7671,zoom=15,here=null,mapMsg='';
-function mapDraw(){
- const c=document.createElement('canvas');c.width=256;c.height=176;c.style.width='100%';const x=c.getContext('2d');
- const n=256*2**zoom,px=o=>(o+180)/360*n,py=a=>{const r=a*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
- const L=Math.round(px(lon))-128,T=Math.round(py(lat))-88,cross=()=>{x.fillStyle='#d00';x.fillRect(122,87,13,3);x.fillRect(127,82,3,13);if(here)x.fillRect(px(here[1])-L-4,py(here[0])-T-4,9,9)};
- for(let i=Math.floor(L/256);i<=Math.floor((L+255)/256);i++)for(let j=Math.floor(T/256);j<=Math.floor((T+175)/256);j++){const im=new Image();im.onload=()=>{x.drawImage(im,i*256-L,j*256-T);cross()};im.onerror=()=>{if(screen==='map')$('mapmsg').textContent='地図を読み込めません'};const m=2**zoom;im.src='https://tile.openstreetmap.org/'+zoom+'/'+((i%m+m)%m)+'/'+j+'.png'}
- cross();const msg=el(mapMsg||'1:縮小 3:拡大');msg.id='mapmsg';const cr=el('© OpenStreetMap contributors');cr.style.fontSize='10px';body.textContent='';body.append(c,msg,cr);soft('','現在地','戻る')}
-function locate(){mapMsg='現在地を確認中…';mapDraw();if(!navigator.geolocation){mapMsg='現在地を使えません';return mapDraw()}
- navigator.geolocation.getCurrentPosition(p=>{here=[p.coords.latitude,p.coords.longitude];[lat,lon]=here;mapMsg='';if(screen==='map')mapDraw()},()=>{mapMsg='現在地を取得できません';if(screen==='map')mapDraw()},{timeout:10000})}
-function mapKey(k){
- if(k==='R1')return show('menu');if(k==='ok')return locate();
- const s=60*360/(256*2**zoom),d={up:[1,0],2:[1,0],down:[-1,0],8:[-1,0],left:[0,-1],4:[0,-1],right:[0,1],6:[0,1]}[k];
- if(d){lat=Math.max(-80,Math.min(80,lat+d[0]*s*Math.cos(lat*Math.PI/180)));lon+=d[1]*s;lon=((lon+540)%360)-180}
- else if(k==='1')zoom=Math.max(3,zoom-1);else if(k==='3')zoom=Math.min(18,zoom+1);else return;
- mapMsg='';mapDraw()}
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),w=120,h=160;c.width=w;c.height=h;const x=c.getContext('2d'),s=Math.max(w/im.width,h/im.height);x.drawImage(im,(w-im.width*s)/2,(h-im.height*s)/2,im.width*s,im.height*s);const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(Math.random()-.5)*30;for(let j=0;j<3;j++)a[i+j]=Math.round((a[i+j]*.85+30+n)/36)*36}x.putImageData(d,0,0);const t=new Date();x.font='11px monospace';x.fillStyle='#ff9a1f';x.textAlign='right';x.fillText("'"+String(t.getFullYear()).slice(2)+' '+(t.getMonth()+1)+' '+t.getDate(),w-5,h-6);c.style.height='180px';photo=c;URL.revokeObjectURL(u);beep(1800,.15);if(screen==='cam')render()};im.src=u;e.target.value=''};
 let importMsg='\n[決定]で\n記録ファイルを選ぶ';
 const readItems=()=>new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>{ok(q.result||[]);o.result.close()};q.onerror=ng}});
 const writeItems=v=>new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const t=o.result.transaction('kv','readwrite');t.objectStore('kv').put(v,'items');t.oncomplete=()=>{o.result.close();ok()};t.onerror=t.onabort=ng}});
@@ -230,11 +206,10 @@ $('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 function press(k){
  beep(k>='0'&&k<='9'?700+40*k:900);
  if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}return}
- if(screen==='menu'){if(k==='0'&&menu.length>9)return pick(9);if(k==='#'&&menu.length>10)return pick(10);if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='R1')return show('home');return render()}
- if(screen==='map')return mapKey(k);
- if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('menu');return}
- if(screen==='export')return exportKey(k);
- if(screen==='cam'){if(k==='ok')$('file').click();else if(k==='R1')show('menu')}}
+ if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='R1')return show('home');return render()}
+ if(screen==='settings'){if(k==='up')sub=(sub+conf.length-1)%conf.length;else if(k==='down')sub=(sub+1)%conf.length;else if(k==='ok')return pickConf(sub);else if('123'.includes(k)&&k.length===1)return pickConf(k-1);else if(k==='R1')return show('menu');return render()}
+ if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('settings');return}
+ if(screen==='export')return exportKey(k);}
 document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
 $('back').onclick=()=>{beep(900);closeApp()};
 function clockBig(){const e=$('bigclock');if(e){const d=new Date();e.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}}
