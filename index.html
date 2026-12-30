@@ -83,17 +83,17 @@ const labels={1:'',2:'▲',3:'',4:'◀',5:'',6:'▶',7:'',8:'▼',9:'','*':'',0:
 for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=k+'<small>'+labels[k]+'</small>';$('keys').append(b)}
 let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 let screen='home',cur=0;
-const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','カレンダー','認証アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','cal','auth','settings'];
+const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','カレンダー','認証アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','cal','auth','settings'];
 const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import']];let sub=0;
 function pickConf(i){sub=i;const to=conf[i][1];if(to==='sync'){render();openSync()}else show(to)}
 function openApp(i){$('frame').src=go[i]+'.html';$('appname').textContent=menu[i];$('app').hidden=false}
 function closeApp(){$('app').hidden=true;$('frame').src='about:blank';setTimeout(sync,500)}
-function pick(i){cur=i;if(go[i]==='auth'){location.href='googleauthenticator://';return render()}if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else{sub=0;show(go[i])}}
+function pick(i){cur=i;if(go[i]==='auth'){location.href='googleauthenticator://';return render()}if(i<5){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else{sub=0;show(go[i])}}
 function soft(l,m,r){$('sl').textContent=l;$('sm').textContent=m;$('sr').textContent=r}
 function el(t,c){const e=document.createElement('div');e.textContent=t;if(c)e.className=c;return e}
 let dump=null;
 function readRyori(){return new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>{ok(q.result||[]);o.result.close()};q.onerror=ng}})}
-async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
+async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
 function exportMsg(m){if(screen!=='export')return;body.textContent=m;soft('コピー','書き出し','戻る')}
 function exportKey(k){
  if(k==='R1')return show('settings');if(!dump)return;
@@ -105,7 +105,7 @@ function exportKey(k){
 function cfg(){try{return JSON.parse(localStorage.getItem('pochi.sync'))}catch(e){return null}}
 function note(m){$('s-msg').textContent=m;try{localStorage.setItem('pochi.sync.status',m)}catch(e){}}
 function openSync(){const c=cfg();$('s-repo').value=c?.repo||'';$('s-token').value='';$('s-token').placeholder=c?'登録済み（変えるときだけ入力）':'github_pat_…';$('s-msg').textContent=localStorage.getItem('pochi.sync.status')||'';$('sync').hidden=false}
-async function collect(){const l=k=>JSON.parse(localStorage.getItem(k)||'null');return{ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),ryori:(await readRyori()).map(({imageId,...r})=>r)}}
+async function collect(){const l=k=>JSON.parse(localStorage.getItem(k)||'null');return{ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ryori:(await readRyori()).map(({imageId,...r})=>r)}}
 let syncing=false,again=false;
 async function sync(force){
  const c=cfg();if(!c)return;if(syncing){again=true;return}syncing=true;
@@ -198,6 +198,7 @@ async function importData(text){
  const a=get('ashita-memo:v1',{items:[]});set('ashita-memo:v1',{items:merge(a.items||[],d.ashita?.items),updatedAt:Date.now()});
  set('hoshii-yaritai-v1',merge(get('hoshii-yaritai-v1',[]),d.hoshii));
  set('rouhi-entries-v1',merge(get('rouhi-entries-v1',[]),d.rouhi));
+ const k=get('kansou-memo-v1',{});merge(Object.values(k),d.kansou).forEach(it=>k[it.id]=it);set('kansou-memo-v1',k);
  await writeItems(merge(await readItems(),d.ryori));
  return n}
 $('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
