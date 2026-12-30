@@ -1,4 +1,4 @@
-const C='pochi-v7',F=['./','index.html','ryori.html','hoshii.html','rouhi.html','ashita.html','manifest.webmanifest','icon.png'];
+const C='pochi-v8',F=['./','index.html','ryori.html','hoshii.html','rouhi.html','ashita.html','manifest.webmanifest','icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
 e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(C).then(x=>x.put(r,c))}return res}).catch(()=>caches.match(r,{ignoreSearch:true})))});
