@@ -645,17 +645,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 })();
 </script>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style id="pochi-theme">
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
 :root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
---bg:#cfe3c4!important;--surface:#e0efd8!important;--paper:#e0efd8!important;--ink:#1d2b1f!important;--muted:#47604a!important;--sub:#47604a!important;--line:#7f9a7c!important;--done:#6d856d!important;
---accent:#1d2b1f!important;--accent-ink:#cfe3c4!important;--ing-bg:#b7d2ac!important;--ing-fg:#1d2b1f!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
---want:#1d2b1f!important;--want-soft:#b7d2ac!important;--on-want:#cfe3c4!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
---ai:#1d2b1f!important;--ai-soft:#b7d2ac!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
-*,*::before,*::after{font-family:DotGothic16,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
-body{background:#cfe3c4!important;color:#1d2b1f!important}
+--bg:#d9dbdd!important;--surface:#eceeef!important;--paper:#eceeef!important;--ink:#17191b!important;--muted:#4a4e52!important;--sub:#4a4e52!important;--line:#8a8e92!important;--done:#74787c!important;
+--accent:#17191b!important;--accent-ink:#d9dbdd!important;--ing-bg:#c4c7ca!important;--ing-fg:#17191b!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#17191b!important;--want-soft:#c4c7ca!important;--on-want:#d9dbdd!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#17191b!important;--ai-soft:#c4c7ca!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotEn,DotJa,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#d9dbdd!important;color:#17191b!important}
 button{border-width:2px!important}
-input,textarea,select{border:2px solid #1d2b1f!important;background-color:#f1f8ec!important;color:#1d2b1f!important}
-input[type=checkbox]{border:0!important;accent-color:#1d2b1f}
+input,textarea,select{border:2px solid #17191b!important;background-color:#f7f8f8!important;color:#17191b!important}
+input[type=checkbox]{border:0!important;accent-color:#17191b}
+button,label.btn{background:#ff4fc3!important;color:#17191b!important;border-color:#17191b!important}
+button *:not(.badge){color:inherit!important}
+button .badge{background:#17191b!important;color:#f7f8f8!important}
+button[aria-selected="true"],button[aria-pressed="true"],button[aria-checked="true"]{background:#17191b!important;color:#ff4fc3!important}
 </style>
 </body></html>

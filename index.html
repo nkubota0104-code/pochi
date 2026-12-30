@@ -5,39 +5,51 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ぽちケー">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#f6b7a8">
+<meta name="theme-color" content="#5c5f63">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>ぽちケー</title>
 <meta name="claude:search" content="ボタン式ケータイ風の個人用アプリ。料理ノート、ほしい・やりたい帳、浪費の訓練帳、あしたメモ、写メ、地図が使える。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style>
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:#f6b7a8}
-body{background:#f6b7a8;font-family:DotGothic16,monospace;display:flex;justify-content:center;height:100dvh;user-select:none;-webkit-user-select:none}
-.phone{width:min(100%,430px);display:flex;flex-direction:column;background:linear-gradient(160deg,#f6b7a8,#d9786a);padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
-.ear{flex:none;width:60px;height:6px;border-radius:3px;background:#6b3a33;margin:0 auto 10px}
-.scr{background:#cfe3c4;color:#1d2b1f;border:8px solid #3a2a2a;border-radius:10px;flex:1;min-height:180px;display:flex;flex-direction:column;font-size:16px;overflow:hidden}
+html{background:#5c5f63}
+body{background:#5c5f63;font-family:DotEn,DotJa,monospace;display:flex;justify-content:center;height:100dvh;user-select:none;-webkit-user-select:none}
+.phone{width:min(100%,430px);display:flex;flex-direction:column;background:#5c5f63;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+.ear{flex:none;width:60px;height:6px;border-radius:3px;background:#2b2d30;margin:0 auto 10px}
+.scr{background:#d9dbdd;color:#17191b;border:8px solid #2b2d30;border-radius:10px;flex:1;min-height:180px;display:flex;flex-direction:column;font-size:16px;overflow:hidden}
 .top,.soft{display:flex;justify-content:space-between;padding:1px 6px;font-size:12px}
-.top{border-bottom:2px solid}.soft{border-top:2px solid}
+.top{display:none!important}
+.soft{display:grid!important;grid-template-columns:repeat(3,1fr);text-align:center;align-items:center;min-height:36px;padding:2px 0!important;font-size:18px!important;white-space:nowrap}.soft{border-top:2px solid}
 #body{flex:1;overflow:auto;padding:4px 6px;word-break:break-all;white-space:pre-wrap}
-.sel{background:#1d2b1f;color:#cfe3c4}
+.sel{background:#17191b;color:#d9dbdd}
 canvas{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%}
 .nav,.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-button{font:inherit;border:0;border-radius:14px;background:#fff6f0;color:#4a2a25;height:clamp(34px,5.6dvh,54px);box-shadow:0 3px 0 #8d4a40;touch-action:manipulation;font-size:18px;line-height:1}
+button{font:inherit;border:0;border-radius:14px;background:#ff4fc3;color:#17191b;height:clamp(34px,5.6dvh,54px);box-shadow:0 3px 0 #a82d7d;touch-action:manipulation;font-size:18px;line-height:1}
 button:active{transform:translateY(3px);box-shadow:none}
 button small{display:block;font-size:10px}
-#app{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:linear-gradient(160deg,#f6b7a8,#d9786a);padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+#app{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:#5c5f63;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
 #app[hidden]{display:none}
-.lcd{flex:1;display:flex;flex-direction:column;border:8px solid #3a2a2a;border-radius:10px;overflow:hidden;background:#cfe3c4}
-.abar{font-size:13px;color:#1d2b1f;padding:2px 8px;border-bottom:2px solid #1d2b1f;text-align:center}
-#frame{flex:1;width:100%;border:0;background:#cfe3c4}
+.lcd{flex:1;display:flex;flex-direction:column;border:8px solid #2b2d30;border-radius:10px;overflow:hidden;background:#d9dbdd}
+.abar{font-size:13px;color:#17191b;padding:2px 8px;border-bottom:2px solid #17191b;text-align:center}
+#frame{flex:1;width:100%;border:0;background:#d9dbdd}
 #back{align-self:center;margin-top:8px;width:45%;font-size:16px}
-#sync{position:fixed;inset:0;z-index:9;background:#d9786a;padding:max(12px,env(safe-area-inset-top)) 12px;overflow:auto}
-#sync[hidden]{display:none}
-#sync .box{background:#cfe3c4;border:8px solid #3a2a2a;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;color:#1d2b1f}
-#sync input{width:100%;font:inherit;font-size:16px;padding:8px;border:2px solid #1d2b1f;background:#f1f8ec}
-#sync p{font-size:13px;word-break:break-all}
+#sync,#cal{position:fixed;inset:0;z-index:9;background:#5c5f63;padding:max(12px,env(safe-area-inset-top)) 12px;overflow:auto}
+#sync[hidden],#cal[hidden]{display:none}
+#sync .box,#cal .box{background:#d9dbdd;border:8px solid #2b2d30;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;color:#17191b}
+#sync input,#cal input{width:100%;font:inherit;font-size:16px;padding:8px;border:2px solid #17191b;background:#f7f8f8}
+#sync p,#cal p{font-size:13px;word-break:break-all}
+.sel{color:#ff4fc3}
+#body.home{display:flex;flex-direction:column}
+#body.home canvas{flex:1;min-height:0;object-fit:contain;object-position:bottom}
+#body.menu{font-size:clamp(19px,3.1dvh,27px);line-height:1.25;white-space:nowrap}
+.bigdate{text-align:center;font-size:28px;margin-top:4px;line-height:1.2}
+.bigclock{text-align:center;font-size:clamp(56px,min(23vw,11dvh),96px);line-height:1}
+#cal h3{font-size:15px;font-weight:400;border-bottom:2px solid;margin-top:6px}
+#cal .ev{display:flex;gap:8px;font-size:16px;word-break:break-all}
+#cal .ev span{flex:none;width:3.4em}
+#cal button{flex:none;min-height:44px}
 </style></head><body>
 <div class="phone"><div class="ear"></div>
 <div class="scr"><div class="top"><span>▮▮▮</span><span id="clock"></span><span id="mode">電池▮▮</span></div><div id="body"></div><div class="soft"><span id="sl"></span><span id="sm"></span><span id="sr"></span></div></div>
@@ -52,6 +64,15 @@ button small{display:block;font-size:10px}
 <label>鍵（トークン）<input id="s-token" type="password" autocomplete="off"></label>
 <button id="s-save">保存して送る</button><button id="s-off">鍵を消す</button><button id="s-close">◀ 戻る</button>
 <p id="s-msg"></p></div></div>
+<div id="cal" hidden><div class="box"><b>カレンダー</b>
+<p id="c-msg"></p><div id="c-list"></div>
+<h3>予定を追加</h3>
+<input id="c-title" placeholder="予定の名前"><input id="c-date" type="date" aria-label="日付"><input id="c-time" type="time" aria-label="時刻（空なら終日）">
+<button id="c-add">追加する</button><button id="c-reload">読み直す</button><button id="c-close">◀ 戻る</button>
+<h3>接続の設定</h3>
+<label>スクリプトのURL<input id="c-url" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label>合言葉<input id="c-key" type="password" autocomplete="off"></label>
+<button id="c-save">保存してつなぐ</button><button id="c-off">接続を消す</button></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="kiroku" accept=".json,application/json" hidden>
 <script>
@@ -60,10 +81,10 @@ const labels={1:'',2:'▲',3:'',4:'◀',5:'',6:'▶',7:'',8:'▼',9:'','*':'',0:
 for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=k+'<small>'+labels[k]+'</small>';$('keys').append(b)}
 let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 let screen='home',cur=0,photo=null;
-const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','写メ','地図','書き出し','同期設定','読み込み'],go=['ryori','hoshii','rouhi','ashita','cam','map','export','sync','import'];
+const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','写メ','地図','書き出し','同期設定','読み込み','カレンダー','認証アプリ'],go=['ryori','hoshii','rouhi','ashita','cam','map','export','sync','import','cal','auth'];
 function openApp(i){$('frame').src=go[i]+'.html';$('appname').textContent=menu[i];$('app').hidden=false}
 function closeApp(){$('app').hidden=true;$('frame').src='about:blank';setTimeout(sync,500)}
-function pick(i){cur=i;if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else show(go[i])}
+function pick(i){cur=i;if(go[i]==='auth'){location.href='googleauthenticator://';return render()}if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else show(go[i])}
 function soft(l,m,r){$('sl').textContent=l;$('sm').textContent=m;$('sr').textContent=r}
 function el(t,c){const e=document.createElement('div');e.textContent=t;if(c)e.className=c;return e}
 let dump=null;
@@ -107,11 +128,70 @@ $('s-off').onclick=()=>{localStorage.removeItem('pochi.sync');localStorage.remov
 $('s-close').onclick=()=>{$('sync').hidden=true};
 document.addEventListener('visibilitychange',()=>sync());
 setTimeout(sync,1000);
+const calCfg=()=>{try{return JSON.parse(localStorage.getItem('pochi.cal'))}catch(e){return null}};
+const calMsg=m=>{$('c-msg').textContent=m};
+function calDraw(list){const box=$('c-list');box.textContent='';let day='';
+ for(const v of list){if(v.date!==day){day=v.date;const d=new Date(day+'T12:00');const h=document.createElement('h3');h.textContent=(d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')';box.append(h)}
+  const r=el('','ev'),t=document.createElement('span');t.textContent=v.time||'終日';r.append(t,el(v.title));box.append(r)}
+ if(!list.length)box.append(el('30日以内の予定はありません'))}
+let calBusy=false;
+async function calCall(extra){const c=calCfg();if(!c){calMsg('下の「接続の設定」を入力してください');return false}if(calBusy)return false;calBusy=true;calMsg('通信中…');
+ try{const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:c.key,...extra})});const d=await res.json();
+  if(d.error){calMsg(d.error);return false}
+  localStorage.setItem('pochi.cal.cache',JSON.stringify(d.events));calDraw(d.events);calMsg('最新の予定です');return true
+ }catch(e){calMsg('つながりません。通信とURL、公開の設定を確認してください');return false}finally{calBusy=false}}
+function openCal(){$('cal').hidden=false;const c=calCfg();$('c-url').value=c?.url||'';$('c-key').value='';$('c-key').placeholder=c?'登録済み（変えるときだけ入力）':'';
+ const t=new Date();if(!$('c-date').value)$('c-date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+ let old=null;try{old=JSON.parse(localStorage.getItem('pochi.cal.cache'))}catch(e){}if(old)calDraw(old);else $('c-list').textContent='';calCall({action:'list'})}
+$('c-save').onclick=()=>{const url=$('c-url').value.trim(),key=$('c-key').value.trim()||calCfg()?.key;
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)||!key)return calMsg('URL（/execで終わる）と合言葉を入力してください');
+ localStorage.setItem('pochi.cal',JSON.stringify({url,key}));$('c-key').value='';calCall({action:'list'});$('cal').scrollTop=0};
+$('c-add').onclick=async()=>{const title=$('c-title').value.trim(),date=$('c-date').value,time=$('c-time').value;if(!title||!date)return calMsg('予定の名前と日付を入れてください');
+ $('cal').scrollTop=0;if(calBusy)return;if(await calCall({action:'add',title,date,time})){$('c-title').value='';$('c-time').value='';calMsg('追加しました')}};
+$('c-reload').onclick=()=>{$('cal').scrollTop=0;calCall({action:'list'})};
+$('c-off').onclick=()=>{localStorage.removeItem('pochi.cal');localStorage.removeItem('pochi.cal.cache');$('c-list').textContent='';$('c-url').value='';$('c-key').placeholder='';calMsg('接続を消しました')};
+$('c-close').onclick=()=>{$('cal').hidden=true};
 function show(s){screen=s;render();if(s==='export'){exportMsg('準備中…');prepare()}}
+const DOG=[
+'................',
+'..###......###..',
+'.#ooo######ooo#.',
+'.#oo#wwwwww#oo#.',
+'.#o#wwwwwwww#o#.',
+'..#wwwwwwwwww#..',
+'..#wwewwwweww#..',
+'..#wwewwwweww#..',
+'..#pwwwnnwwwp#..',
+'..#wwwwwwwwww#..',
+'...#wwwwwwww#...',
+'....########....',
+'...##......##...'];
+let petJump=0;
+function petCanvas(){
+ const c=document.createElement('canvas');c.width=64;c.height=36;c.style.width='100%';c.setAttribute('aria-label','待ち受けの子犬');
+ const x=c.getContext('2d');let t=0,pos=24,dir=1;
+ const col={'#':'#17191b',o:'#a8724f',w:'#fffaf2',e:'#17191b',n:'#17191b',p:'#ff4fc3'};
+ const dot=(a,b,color,w=1,h=1)=>{x.fillStyle=color;x.fillRect(a,b,w,h)};
+ const heart=(a,b)=>{['.#.#.','#####','.###.','..#..'].forEach((r,j)=>[...r].forEach((v,i)=>v==='#'&&dot(a+i,b+j,'#ff4fc3')))};
+ function draw(){
+  const hr=new Date().getHours(),sleep=(hr>=23||hr<6)&&!petJump,walk=!sleep&&!petJump&&t%40<26;
+  if(walk){pos+=dir;if(pos>=47||pos<=1)dir=-dir}
+  const up=petJump?[0,4,7,8,7,4,0,0][8-petJump]||0:0,bob=walk?t%2:(sleep?Math.floor(t/5)%2:0),top=21-up-(sleep?-1:bob);
+  x.clearRect(0,0,64,36);dot(0,34,'#8a8e92',64,1);
+  DOG.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='.')return;let k=col[v];
+   if(v==='e'&&(sleep||t%17===0))k=j===7?col['#']:col.w;
+   if(j===12&&walk&&(t%2)===(i<8?0:1))return;
+   dot(pos+i,top+j,k)}));
+  if(petJump){heart(pos+6,top-6);petJump--}
+  if(sleep){x.fillStyle='#17191b';x.font='8px monospace';x.fillText('z',pos+15,top-(t%8<4?0:2));x.fillText('Z',pos+19,top-6)}
+  t++}
+ c.onclick=()=>{petJump=8;beep(1500,.1)};
+ draw();const id=setInterval(()=>{if(!c.isConnected)return clearInterval(id);if(!document.hidden)draw()},220);
+ return c}
 function render(){
- body.textContent='';
- if(screen==='home'){const d=new Date();body.append(el('\n'+(d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')\n\n　 ☆　ﾟ.　☆\n　　(・ω・)ノ\n'));soft('メニュー','','')}
- if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)+'. '+m,i===cur?'sel':'')));soft('','選択','戻る')}
+ body.textContent='';body.classList.toggle('home',screen==='home');body.classList.toggle('menu',screen==='menu');
+ if(screen==='home'){const d=new Date(),big=el('','bigclock');big.id='bigclock';body.append(el((d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')','bigdate'),big,petCanvas());clockBig();soft('メニュー','','')}
+ if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)+'. '+m,i===cur?'sel':'')));body.querySelector('.sel')?.scrollIntoView({block:'nearest'});soft('','選択','戻る')}
  if(screen==='import'){body.append(el(importMsg));soft('','選ぶ','戻る')}
  if(screen==='map')mapDraw();
  if(screen==='cam'){if(photo)body.append(photo);else body.append(el('\n[決定]で写真を撮る／選ぶ\nドットの写メになります'));soft('','撮る','戻る')}
@@ -150,14 +230,15 @@ $('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 function press(k){
  beep(k>='0'&&k<='9'?700+40*k:900);
  if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}return}
- if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='R1')return show('home');return render()}
+ if(screen==='menu'){if(k==='0'&&menu.length>9)return pick(9);if(k==='#'&&menu.length>10)return pick(10);if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='R1')return show('home');return render()}
  if(screen==='map')return mapKey(k);
  if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('menu');return}
  if(screen==='export')return exportKey(k);
  if(screen==='cam'){if(k==='ok')$('file').click();else if(k==='R1')show('menu')}}
 document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
 $('back').onclick=()=>{beep(900);closeApp()};
-const tick=()=>{const d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+function clockBig(){const e=$('bigclock');if(e){const d=new Date();e.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}}
+const tick=()=>{clockBig();const d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 tick();setInterval(tick,5000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
