@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ぽちケー">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#20232b">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>ぽちケー</title>
+<meta name="claude:search" content="ボタン式ケータイ風の個人用アプリ。料理ノート、ほしい・やりたい帳、浪費の訓練帳、あしたメモ、写メ、地図が使える。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#20232b;font-family:DotGothic16,monospace;display:flex;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));min-height:100dvh;user-select:none;-webkit-user-select:none}
+.phone{width:min(100%,330px);background:linear-gradient(160deg,#f6b7a8,#d9786a);border-radius:40px 40px 56px 56px;padding:14px 18px 24px;align-self:flex-start;box-shadow:inset 0 0 0 3px #fff5}
+.ear{width:60px;height:6px;border-radius:3px;background:#6b3a33;margin:0 auto 10px}
+.scr{background:#cfe3c4;color:#1d2b1f;border:8px solid #3a2a2a;border-radius:10px;height:250px;display:flex;flex-direction:column;font-size:15px;overflow:hidden}
+.top,.soft{display:flex;justify-content:space-between;padding:1px 6px;font-size:12px}
+.top{border-bottom:2px solid}.soft{border-top:2px solid}
+#body{flex:1;overflow:auto;padding:4px 6px;word-break:break-all;white-space:pre-wrap}
+.sel{background:#1d2b1f;color:#cfe3c4}
+canvas{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%}
+.nav,.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+button{font:inherit;border:0;border-radius:14px;background:#fff6f0;color:#4a2a25;height:42px;box-shadow:0 3px 0 #8d4a40;touch-action:manipulation;font-size:18px;line-height:1}
+button:active{transform:translateY(3px);box-shadow:none}
+button small{display:block;font-size:10px}
+#app{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:linear-gradient(160deg,#f6b7a8,#d9786a);padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+#app[hidden]{display:none}
+.lcd{flex:1;display:flex;flex-direction:column;border:8px solid #3a2a2a;border-radius:10px;overflow:hidden;background:#cfe3c4}
+.abar{font-size:13px;color:#1d2b1f;padding:2px 8px;border-bottom:2px solid #1d2b1f;text-align:center}
+#frame{flex:1;width:100%;border:0;background:#cfe3c4}
+#back{align-self:center;margin-top:8px;width:45%;font-size:16px}
+#sync{position:fixed;inset:0;z-index:9;background:#d9786a;padding:max(12px,env(safe-area-inset-top)) 12px;overflow:auto}
+#sync[hidden]{display:none}
+#sync .box{background:#cfe3c4;border:8px solid #3a2a2a;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px;color:#1d2b1f}
+#sync input{width:100%;font:inherit;font-size:16px;padding:8px;border:2px solid #1d2b1f;background:#f1f8ec}
+#sync p{font-size:13px;word-break:break-all}
+</style></head><body>
+<div class="phone"><div class="ear"></div>
+<div class="scr"><div class="top"><span>▮▮▮</span><span id="clock"></span><span id="mode">電池▮▮</span></div><div id="body"></div><div class="soft"><span id="sl"></span><span id="sm"></span><span id="sr"></span></div></div>
+<div class="nav">
+<button data-k="L1" aria-label="左ソフトキー">―</button><button data-k="up">▲</button><button data-k="R1" aria-label="右ソフトキー">―</button>
+<button data-k="left">◀</button><button data-k="ok">決定</button><button data-k="right">▶</button>
+<span></span><button data-k="down">▼</button><span></span></div>
+<div class="keys" id="keys"></div></div>
+<div id="app" hidden><div class="lcd"><div class="abar" id="appname"></div><iframe id="frame" title="アプリ"></iframe></div><button id="back">◀ 戻る</button></div>
+<div id="sync" hidden><div class="box"><b>同期設定</b>
+<label>保存先（ユーザー名/pochi-data）<input id="s-repo" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label>鍵（トークン）<input id="s-token" type="password" autocomplete="off"></label>
+<button id="s-save">保存して送る</button><button id="s-off">鍵を消す</button><button id="s-close">◀ 戻る</button>
+<p id="s-msg"></p></div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="kiroku" accept=".json,application/json" hidden>
+<script>
+const $=i=>document.getElementById(i), body=$('body');
+const labels={1:'',2:'▲',3:'',4:'◀',5:'',6:'▶',7:'',8:'▼',9:'','*':'',0:'','#':''};
+for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=k+'<small>'+labels[k]+'</small>';$('keys').append(b)}
+let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+let screen='home',cur=0,photo=null;
+const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','写メ','地図','書き出し','同期設定','読み込み'],go=['ryori','hoshii','rouhi','ashita','cam','map','export','sync','import'];
+function openApp(i){$('frame').src=go[i]+'.html';$('appname').textContent=menu[i];$('app').hidden=false}
+function closeApp(){$('app').hidden=true;$('frame').src='about:blank';setTimeout(sync,500)}
+function pick(i){cur=i;if(i<4){openApp(i);render()}else if(go[i]==='sync')openSync();else show(go[i])}
+function soft(l,m,r){$('sl').textContent=l;$('sm').textContent=m;$('sr').textContent=r}
+function el(t,c){const e=document.createElement('div');e.textContent=t;if(c)e.className=c;return e}
+let dump=null;
+function readRyori(){return new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>{ok(q.result||[]);o.result.close()};q.onerror=ng}})}
+async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
+function exportMsg(m){if(screen!=='export')return;body.textContent=m;soft('コピー','書き出し','戻る')}
+function exportKey(k){
+ if(k==='R1')return show('menu');if(!dump)return;
+ if(k==='L1')return navigator.clipboard.writeText(dump).then(()=>exportMsg('コピーしました'),()=>exportMsg('コピーできませんでした'));
+ if(k!=='ok')return;
+ const f=new File([dump],'pochi-data.txt',{type:'text/plain'});
+ if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).then(()=>exportMsg('書き出しました'),()=>exportMsg('[決定]で書き出します'));
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();exportMsg('ダウンロードしました')}}
+function cfg(){try{return JSON.parse(localStorage.getItem('pochi.sync'))}catch(e){return null}}
+function note(m){$('s-msg').textContent=m;try{localStorage.setItem('pochi.sync.status',m)}catch(e){}}
+function openSync(){const c=cfg();$('s-repo').value=c?.repo||'';$('s-token').value='';$('s-token').placeholder=c?'登録済み（変えるときだけ入力）':'github_pat_…';$('s-msg').textContent=localStorage.getItem('pochi.sync.status')||'';$('sync').hidden=false}
+async function collect(){const l=k=>JSON.parse(localStorage.getItem(k)||'null');return{ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),ryori:(await readRyori()).map(({imageId,...r})=>r)}}
+let syncing=false,again=false;
+async function sync(force){
+ const c=cfg();if(!c)return;if(syncing){again=true;return}syncing=true;
+ try{const body=JSON.stringify(await collect(),null,1);
+  if(!force&&body===localStorage.getItem('pochi.sync.last'))return;
+  const api='https://api.github.com/repos/'+c.repo,H={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  const info=await fetch(api,{headers:H,cache:'no-store'});
+  if(info.status===401)return note('鍵が違うか、期限切れです');
+  if(!info.ok)return note('保存先が見つかりません。名前と鍵の設定を確認してください');
+  if(!(await info.json()).private)return note('保存先が公開設定です。非公開にしてください。送信していません');
+  const url=api+'/contents/pochi/data.json',old=await fetch(url,{headers:H,cache:'no-store'});
+  if(!old.ok&&old.status!==404)return note('読み出しに失敗しました（'+old.status+'）');
+  const sha=old.ok?(await old.json()).sha:undefined;
+  const bytes=new TextEncoder().encode(body);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  const res=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:'ぽちケー同期',content:btoa(bin),sha})});
+  if(!res.ok)return note(res.status===403||res.status===404?'書き込めません。鍵の権限を確認してください':'送信に失敗しました（'+res.status+'）');
+  localStorage.setItem('pochi.sync.last',body);note('送信しました '+new Date().toLocaleString('ja-JP'));
+ }catch(e){note('通信できません。次の機会に送ります')}
+ finally{syncing=false;if(again){again=false;sync()}}}
+$('s-save').onclick=()=>{const repo=$('s-repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),token=$('s-token').value.trim()||cfg()?.token;
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return note('保存先と鍵を入力してください');
+ localStorage.setItem('pochi.sync',JSON.stringify({repo,token}));$('s-token').value='';note('送信中…');sync(true)};
+$('s-off').onclick=()=>{localStorage.removeItem('pochi.sync');localStorage.removeItem('pochi.sync.last');$('s-token').placeholder='github_pat_…';note('鍵を消しました')};
+$('s-close').onclick=()=>{$('sync').hidden=true};
+document.addEventListener('visibilitychange',()=>sync());
+setTimeout(sync,1000);
+function show(s){screen=s;render();if(s==='export'){exportMsg('準備中…');prepare()}}
+function render(){
+ body.textContent='';
+ if(screen==='home'){const d=new Date();body.append(el('\n'+(d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')\n\n　 ☆　ﾟ.　☆\n　　(・ω・)ノ\n'));soft('メニュー','','')}
+ if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)+'. '+m,i===cur?'sel':'')));soft('','選択','戻る')}
+ if(screen==='import'){body.append(el(importMsg));soft('','選ぶ','戻る')}
+ if(screen==='map')mapDraw();
+ if(screen==='cam'){if(photo)body.append(photo);else body.append(el('\n[決定]で写真を撮る／選ぶ\nドットの写メになります'));soft('','撮る','戻る')}
+}
+let lat=35.6812,lon=139.7671,zoom=15,here=null,mapMsg='';
+function mapDraw(){
+ const c=document.createElement('canvas');c.width=256;c.height=176;c.style.width='100%';const x=c.getContext('2d');
+ const n=256*2**zoom,px=o=>(o+180)/360*n,py=a=>{const r=a*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
+ const L=Math.round(px(lon))-128,T=Math.round(py(lat))-88,cross=()=>{x.fillStyle='#d00';x.fillRect(122,87,13,3);x.fillRect(127,82,3,13);if(here)x.fillRect(px(here[1])-L-4,py(here[0])-T-4,9,9)};
+ for(let i=Math.floor(L/256);i<=Math.floor((L+255)/256);i++)for(let j=Math.floor(T/256);j<=Math.floor((T+175)/256);j++){const im=new Image();im.onload=()=>{x.drawImage(im,i*256-L,j*256-T);cross()};im.onerror=()=>{if(screen==='map')$('mapmsg').textContent='地図を読み込めません'};const m=2**zoom;im.src='https://tile.openstreetmap.org/'+zoom+'/'+((i%m+m)%m)+'/'+j+'.png'}
+ cross();const msg=el(mapMsg||'1:縮小 3:拡大');msg.id='mapmsg';const cr=el('© OpenStreetMap contributors');cr.style.fontSize='10px';body.textContent='';body.append(c,msg,cr);soft('','現在地','戻る')}
+function locate(){mapMsg='現在地を確認中…';mapDraw();if(!navigator.geolocation){mapMsg='現在地を使えません';return mapDraw()}
+ navigator.geolocation.getCurrentPosition(p=>{here=[p.coords.latitude,p.coords.longitude];[lat,lon]=here;mapMsg='';if(screen==='map')mapDraw()},()=>{mapMsg='現在地を取得できません';if(screen==='map')mapDraw()},{timeout:10000})}
+function mapKey(k){
+ if(k==='R1')return show('menu');if(k==='ok')return locate();
+ const s=60*360/(256*2**zoom),d={up:[1,0],2:[1,0],down:[-1,0],8:[-1,0],left:[0,-1],4:[0,-1],right:[0,1],6:[0,1]}[k];
+ if(d){lat=Math.max(-80,Math.min(80,lat+d[0]*s*Math.cos(lat*Math.PI/180)));lon+=d[1]*s;lon=((lon+540)%360)-180}
+ else if(k==='1')zoom=Math.max(3,zoom-1);else if(k==='3')zoom=Math.min(18,zoom+1);else return;
+ mapMsg='';mapDraw()}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),w=120,h=160;c.width=w;c.height=h;const x=c.getContext('2d'),s=Math.max(w/im.width,h/im.height);x.drawImage(im,(w-im.width*s)/2,(h-im.height*s)/2,im.width*s,im.height*s);const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(Math.random()-.5)*30;for(let j=0;j<3;j++)a[i+j]=Math.round((a[i+j]*.85+30+n)/36)*36}x.putImageData(d,0,0);const t=new Date();x.font='11px monospace';x.fillStyle='#ff9a1f';x.textAlign='right';x.fillText("'"+String(t.getFullYear()).slice(2)+' '+(t.getMonth()+1)+' '+t.getDate(),w-5,h-6);c.style.height='180px';photo=c;URL.revokeObjectURL(u);beep(1800,.15);if(screen==='cam')render()};im.src=u;e.target.value=''};
+let importMsg='\n[決定]で\n記録ファイルを選ぶ';
+const readItems=()=>new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>{ok(q.result||[]);o.result.close()};q.onerror=ng}});
+const writeItems=v=>new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const t=o.result.transaction('kv','readwrite');t.objectStore('kv').put(v,'items');t.oncomplete=()=>{o.result.close();ok()};t.onerror=t.onabort=ng}});
+async function importData(text){
+ const d=JSON.parse(text);if(d.app!=='pochi')throw 0;
+ let n=0;const merge=(old,add)=>{const ids=new Set(old.map(x=>x.id)),fresh=(add||[]).filter(x=>!ids.has(x.id));n+=fresh.length;return old.concat(fresh)};
+ const get=(k,v)=>JSON.parse(localStorage.getItem(k)||'null')||v,set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const a=get('ashita-memo:v1',{items:[]});set('ashita-memo:v1',{items:merge(a.items||[],d.ashita?.items),updatedAt:Date.now()});
+ set('hoshii-yaritai-v1',merge(get('hoshii-yaritai-v1',[]),d.hoshii));
+ set('rouhi-entries-v1',merge(get('rouhi-entries-v1',[]),d.rouhi));
+ await writeItems(merge(await readItems(),d.ryori));
+ return n}
+$('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const n=await importData(await f.text());importMsg='\n'+n+'件を\n読み込みました';if(typeof sync==='function')sync()}catch(x){importMsg='\n読み込めませんでした\n[決定]で選び直す'}
+ if(screen==='import')render()};
+function press(k){
+ beep(k>='0'&&k<='9'?700+40*k:900);
+ if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}return}
+ if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='R1')return show('home');return render()}
+ if(screen==='map')return mapKey(k);
+ if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('menu');return}
+ if(screen==='export')return exportKey(k);
+ if(screen==='cam'){if(k==='ok')$('file').click();else if(k==='R1')show('menu')}}
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
+$('back').onclick=()=>{beep(900);closeApp()};
+const tick=()=>{const d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+tick();setInterval(tick,5000);render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

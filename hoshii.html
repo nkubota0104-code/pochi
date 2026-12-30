@@ -1,0 +1,661 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ほしい・やりたい帳</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column, three bottom tabs (書く / 一覧 / 見直し). Blue = ほしい, green = やりたい. */
+:root {
+  --bg: #F1F3F0;
+  --surface: #FBFCFA;
+  --ink: #1D2623;
+  --muted: #5E6B66;
+  --line: #D9DED8;
+  --want: #2B4C9B;
+  --want-soft: #E3E9F7;
+  --on-want: #FFFFFF;
+  --do: #2A7A58;
+  --do-soft: #DFEFE7;
+  --on-do: #FFFFFF;
+  --danger: #B3402E;
+  --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --surface: #1B2220; --ink: #E7ECE9; --muted: #9AA7A1; --line: #2B3531;
+    --want: #8FA8EA; --want-soft: #222C48; --on-want: #101626;
+    --do: #7FCBA3; --do-soft: #1D3328; --on-do: #0D1F16;
+    --danger: #EE8B78;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1B2220; --ink: #E7ECE9; --muted: #9AA7A1; --line: #2B3531;
+  --want: #8FA8EA; --want-soft: #222C48; --on-want: #101626;
+  --do: #7FCBA3; --do-soft: #1D3328; --on-do: #0D1F16;
+  --danger: #EE8B78;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.7; padding-inline: 16px; }
+* { box-sizing: border-box; }
+[data-type="want"] { --tc: var(--want); --tcs: var(--want-soft); --ontc: var(--on-want); }
+[data-type="do"] { --tc: var(--do); --tcs: var(--do-soft); --ontc: var(--on-do); }
+
+#app { max-width: 560px; margin-inline: auto; padding-block: 22px 92px; }
+.top h1 { font-family: var(--font-serif); font-weight: 700; font-size: 26px; line-height: 1.3; margin: 0; letter-spacing: .02em; }
+#meta { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+#notice { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 13px; }
+main { margin-top: 22px; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--tc, var(--want)); outline-offset: 2px; }
+
+/* Composer */
+form { display: flex; flex-direction: column; gap: 18px; }
+.intro { margin: 0; color: var(--muted); font-size: 13px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label, .lab { font-weight: 700; font-size: 14px; }
+.lab small, label small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+input[type="text"], textarea {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+}
+textarea { resize: vertical; line-height: 1.65; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.seg button {
+  padding: 10px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  font-weight: 700; color: var(--muted); min-width: 0;
+}
+.seg button[aria-checked="true"], .seg button[aria-pressed="true"] { background: var(--tc, var(--ink)); border-color: var(--tc, var(--ink)); color: var(--ontc, var(--bg)); }
+.seg.plain button[aria-pressed="true"] { --tc: var(--ink); --ontc: var(--bg); }
+.seg.types button[data-type] { }
+.starters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.starters .hint { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.chip { padding: 4px 10px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; font-size: 13px; color: var(--muted); }
+.chip:hover { border-color: var(--tc); color: var(--tc); }
+.strength { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.strength button { padding: 9px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+.strength button[aria-checked="true"] { background: var(--tc); border-color: var(--tc); color: var(--ontc); }
+#str-cap { font-size: 13px; color: var(--muted); min-height: 1.6em; }
+.actions { display: flex; gap: 10px; align-items: center; }
+.primary { flex: 1; padding: 13px 16px; border: 0; border-radius: 10px; background: var(--tc, var(--ink)); color: var(--ontc, var(--bg)); font-weight: 700; font-size: 16px; letter-spacing: .08em; }
+.primary:disabled { opacity: .55; }
+.ghost { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; }
+.ghost.danger { color: var(--danger); }
+
+/* List */
+.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.filters .seg button { padding: 8px 6px; font-size: 14px; }
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; width: 100%; text-align: left; background: none; border: 0; padding: 13px 14px; align-items: baseline; }
+.tag { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--tcs); color: var(--tc); letter-spacing: .04em; }
+.ctitle { font-family: var(--font-serif); font-weight: 700; font-size: 17px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.cmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--tc); }
+.card-body { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.blk h4 { margin: 0 0 2px; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+.blk p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blk a { color: var(--tc, var(--want)); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row .ghost { padding: 8px 12px; font-size: 14px; }
+.row .ghost.main { border-color: var(--tc); color: var(--tc); font-weight: 700; }
+.empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 14px; }
+.empty strong { display: block; font-family: var(--font-serif); font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+
+/* Review */
+.rv { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+.rv .q { font-family: var(--font-serif); font-weight: 700; font-size: 22px; line-height: 1.45; margin: 0; }
+.rv .rt { font-family: var(--font-serif); font-size: 19px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.rv .stack { display: flex; flex-direction: column; gap: 8px; }
+.rv .stack button { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; font-weight: 700; }
+.rv .stack button.yes { background: var(--tc); border-color: var(--tc); color: var(--ontc); }
+.rv-note { margin: 14px 2px 0; color: var(--muted); font-size: 12px; }
+
+/* Tabs */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.tabs-in { max-width: 560px; margin-inline: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.tabs button { position: relative; background: none; border: 0; padding: 9px 4px; font-weight: 700; font-size: 14px; color: var(--muted); border-radius: 8px; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tabs button[aria-selected="true"]::before { content: ""; position: absolute; left: 30%; right: 30%; top: -7px; height: 2px; background: var(--ink); }
+.badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums; }
+
+#toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+#toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+
+<div id="app">
+  <header class="top">
+    <h1>ほしい・やりたい帳</h1>
+    <p id="meta">読み込み中…</p>
+  </header>
+  <div id="notice" hidden></div>
+
+  <main>
+    <section id="view-write" aria-label="書く">
+      <form id="form" autocomplete="off" data-type="want">
+        <p class="intro" id="intro">ひとことでも大丈夫です。必須なのは最初の1行だけ。</p>
+        <div class="field">
+          <span class="lab">どっち？</span>
+          <div class="seg" id="type-seg" role="radiogroup" aria-label="種類">
+            <button type="button" role="radio" data-type="want" aria-checked="true">ほしい</button>
+            <button type="button" role="radio" data-type="do" aria-checked="false">やりたい</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-title" id="l-title">何がほしい？</label>
+          <input type="text" id="f-title" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="f-url">リンク<small>任意・ウェブからコピーして貼り付け</small></label>
+          <input type="text" id="f-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://">
+        </div>
+        <div class="field">
+          <label for="f-price">値段（円）<small>任意・やりたいことは費用の目安</small></label>
+          <input type="text" id="f-price" inputmode="numeric" autocomplete="off" placeholder="例：12000">
+        </div>
+        <div class="field">
+          <label for="f-why">どうして？ きっかけは？<small>言葉にならないときは、書き出しを使う</small></label>
+          <textarea id="f-why" rows="3"></textarea>
+          <div class="starters" id="starters"></div>
+        </div>
+        <div class="field">
+          <label for="f-after" id="l-after">手に入ったら、何が変わる？</label>
+          <textarea id="f-after" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <span class="lab">どのくらい強い？</span>
+          <div class="strength" id="strength" role="radiogroup" aria-label="強さ"></div>
+          <div id="str-cap"></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" id="save">残す</button>
+          <button type="button" class="ghost" id="cancel-edit" hidden>やめる</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-list" aria-label="一覧" hidden>
+      <div class="filters">
+        <div class="seg plain" id="f-type" role="group" aria-label="種類で絞る"></div>
+        <div class="seg plain" id="f-state" role="group" aria-label="状態で絞る"></div>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section id="view-review" aria-label="見直し" hidden>
+      <div id="review"></div>
+      <p class="rv-note">書いてから（または前回の見直しから）7日以上たった「いま」の項目だけが出ます。</p>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="画面">
+    <div class="tabs-in" role="tablist">
+      <button type="button" role="tab" data-view="write" aria-selected="true">書く</button>
+      <button type="button" role="tab" data-view="list" aria-selected="false">一覧</button>
+      <button type="button" role="tab" data-view="review" aria-selected="false">見直し<span class="badge" id="rv-badge" hidden></span></button>
+    </div>
+  </nav>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var REVIEW_DAYS = 7;
+  var DAY = 86400000;
+  var LSKEY = 'hoshii-yaritai-v1';
+  var STR = ['ふと思った', 'ちょっと気になる', 'かなり気になる', 'ずっと頭にある', 'どうしても'];
+  var STARTERS = ['なんとなく、', 'きっかけは、', '本当は、', 'ほかの言い方をすると、'];
+  var T = {
+    want: { name: 'ほしい', titleQ: '何がほしい？', ph: '例：書き味のいい万年筆', whyPh: '例：メモを取るのが楽しくなりそうだから',
+            afterQ: '手に入ったら、何が変わる？', afterPh: '例：毎朝ノートを開くようになる', afterShort: '手に入ったら',
+            got: '手に入れた', still: 'いまもほしい', question: 'いまも、ほしい？' },
+    do:   { name: 'やりたい', titleQ: '何をやりたい？', ph: '例：一人で温泉に泊まりに行く', whyPh: '例：最近ずっと詰めて動いているから',
+            afterQ: 'やれたら、どんな気持ちになる？', afterPh: '例：ちゃんと休めた、と思える', afterShort: 'やれたら',
+            got: 'やれた', still: 'いまもやりたい', question: 'いまも、やりたい？' }
+  };
+  var STATE_NAME = { active: 'いま', done: 'かなった', let_go: '手放した' };
+
+  function $(s) { return document.querySelector(s); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    props = props || {};
+    Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v === false || v == null) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var kids = [].concat(arguments[i]);
+      for (var j = 0; j < kids.length; j++) {
+        var kid = kids[j];
+        if (kid == null || kid === false) continue;
+        el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+      }
+    }
+    return el;
+  }
+
+  /* ---------- state ---------- */
+  var mode = 'pending', col = null, items = [], ready = false, notice = '';
+  var view = 'write', ctype = 'want', strength = 3, editingId = null;
+  var listType = 'all', listState = 'active';
+  var expanded = {}, renderPending = false, confirmDelete = null;
+  var toastTimer = null;
+
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- storage ---------- */
+  function lsLoad() { try { var r = localStorage.getItem(LSKEY); return r ? JSON.parse(r) : []; } catch (e) { return []; } }
+  function lsSave() { try { localStorage.setItem(LSKEY, JSON.stringify(items)); } catch (e) { /* ignore */ } }
+  function sortItems() { items.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }); }
+
+  var storeReady = (async function initStore() {
+    try {
+      if (window.claude && typeof window.claude.use === 'function') {
+        var user = await window.claude.use('user');
+        var db = await window.claude.use('db');
+        var uid = user ? await user.id() : null;
+        if (db && uid) {
+          col = db.collection('data/users/' + uid);
+          mode = 'db';
+          await new Promise(function (resolve) {
+            var first = true;
+            col.orderBy('createdAt', 'desc').onSnapshot(function (snap) {
+              items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+              ready = true;
+              if (first) { first = false; resolve(); }
+              renderAll();
+            }, function () {
+              notice = '保存先との接続が切れました。ページを開き直してください。';
+              ready = true;
+              if (first) { first = false; resolve(); }
+              renderAll();
+            });
+          });
+          return;
+        }
+      }
+    } catch (e) { /* fall through to local */ }
+    mode = 'local';
+    items = lsLoad();
+    sortItems();
+    ready = true;
+    notice = '';
+    renderAll();
+  })();
+
+  async function createItem(data) {
+    await storeReady;
+    if (mode === 'db') { await col.doc().set(data); return; }
+    items.push(Object.assign({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, data));
+    sortItems(); lsSave(); renderAll();
+  }
+  async function patchItem(id, part) {
+    await storeReady;
+    if (mode === 'db') { await col.doc(id).update(part); return; }
+    var it = items.find(function (x) { return x.id === id; });
+    if (it) { Object.assign(it, part); lsSave(); renderAll(); }
+  }
+  async function removeItem(id) {
+    await storeReady;
+    if (mode === 'db') { await col.doc(id).delete(); return; }
+    items = items.filter(function (x) { return x.id !== id; });
+    lsSave(); renderAll();
+  }
+  async function act(fn, okMsg) {
+    try { await fn(); if (okMsg) toast(okMsg); return true; }
+    catch (e) { toast('保存できませんでした。少し待ってからもう一度お試しください。'); return false; }
+  }
+
+  /* ---------- helpers ---------- */
+  function stateOf(it) { return it.status || 'active'; }
+  function fmtDate(ms) {
+    var d = new Date(ms), n = new Date();
+    var s = (d.getMonth() + 1) + '/' + d.getDate();
+    return d.getFullYear() === n.getFullYear() ? s : d.getFullYear() + '/' + s;
+  }
+  function daysSince(ms) { return Math.max(0, Math.floor((Date.now() - ms) / DAY)); }
+  // Accepts a pasted link, or text that contains one (shared text often carries a title before the URL).
+  function normUrl(s) {
+    s = (s || '').trim();
+    if (!s) return '';
+    var m = s.match(/https?:\/\/[^\s]+/i);
+    var u = m ? m[0] : (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s) ? 'https://' + s.split(/\s/)[0] : '');
+    if (!u) return '';
+    try { new URL(u); } catch (e) { return ''; }
+    return u;
+  }
+  // Accepts 12000, 12,000, ¥12,000, 12000円 and full-width digits. Returns null when it is not a whole yen amount.
+  function parsePrice(s) {
+    s = (s || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+                 .replace(/[,，、¥￥円\s]/g, '');
+    if (!/^\d{1,9}$/.test(s)) return null;
+    return Number(s);
+  }
+  function fmtYen(n) { return '¥' + Number(n).toLocaleString('ja-JP'); }
+  function hostOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; }
+  }
+  function linkBlock(u) {
+    if (!/^https?:\/\//i.test(u || '')) return null;
+    return h('div', { class: 'blk' }, h('h4', { text: 'リンク' }),
+      h('p', {}, h('button', { type: 'button', class: 'ghost', text: hostOf(u) + ' をコピー', onclick: function () { navigator.clipboard.writeText(u).then(function () { toast('リンクをコピーしました'); }, function () { toast(u); }); } })));
+  }
+  function dots(n) {
+    var w = h('span', { class: 'dots', role: 'img', 'aria-label': '強さ ' + n + '/5' });
+    for (var i = 1; i <= 5; i++) w.append(h('i', { class: i <= n ? 'on' : '' }));
+    return w;
+  }
+  function reviewList() {
+    var now = Date.now();
+    return items.filter(function (it) {
+      return stateOf(it) === 'active' && now - (it.confirmedAt || it.createdAt || now) >= REVIEW_DAYS * DAY;
+    }).sort(function (a, b) { return (a.confirmedAt || a.createdAt) - (b.confirmedAt || b.createdAt); });
+  }
+
+  /* ---------- composer ---------- */
+  var form = $('#form');
+
+  function applyType() {
+    var t = T[ctype];
+    form.dataset.type = ctype;
+    $('#l-title').textContent = t.titleQ;
+    $('#f-title').placeholder = t.ph;
+    $('#f-why').placeholder = t.whyPh;
+    $('#l-after').textContent = t.afterQ;
+    $('#f-after').placeholder = t.afterPh;
+    [].forEach.call($('#type-seg').children, function (b) {
+      b.setAttribute('aria-checked', String(b.dataset.type === ctype));
+    });
+  }
+  function applyStrength() {
+    [].forEach.call($('#strength').children, function (b) {
+      b.setAttribute('aria-checked', String(Number(b.dataset.n) === strength));
+    });
+    $('#str-cap').textContent = strength + '　' + STR[strength - 1];
+  }
+  function buildComposerControls() {
+    [].forEach.call($('#type-seg').children, function (b) {
+      b.setAttribute('data-tc-holder', '');
+      b.addEventListener('click', function () { ctype = b.dataset.type; applyType(); });
+    });
+    var sw = $('#strength');
+    for (var i = 1; i <= 5; i++) {
+      (function (n) {
+        sw.append(h('button', { type: 'button', role: 'radio', 'data-n': n, 'aria-checked': 'false', 'aria-label': n + ' ' + STR[n - 1], text: String(n),
+          onclick: function () { strength = n; applyStrength(); } }));
+      })(i);
+    }
+    var st = $('#starters');
+    st.append(h('span', { class: 'hint', text: '書き出し：' }));
+    STARTERS.forEach(function (s) {
+      st.append(h('button', { type: 'button', class: 'chip', text: s, onclick: function () {
+        var ta = $('#f-why');
+        ta.value += s;
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      } }));
+    });
+  }
+  // The type segment buttons take their color from their own data-type.
+  function resetForm() {
+    $('#f-title').value = ''; $('#f-url').value = ''; $('#f-price').value = ''; $('#f-why').value = ''; $('#f-after').value = '';
+    strength = 3; editingId = null;
+    $('#save').textContent = '残す';
+    $('#cancel-edit').hidden = true;
+    $('#intro').textContent = 'ひとことでも大丈夫です。必須なのは最初の1行だけ。';
+    applyType(); applyStrength();
+  }
+  function startEdit(it) {
+    ctype = it.type === 'do' ? 'do' : 'want';
+    strength = it.strength || 3;
+    editingId = it.id;
+    $('#f-title').value = it.title || '';
+    $('#f-url').value = it.url || '';
+    $('#f-price').value = typeof it.price === 'number' ? String(it.price) : '';
+    $('#f-why').value = it.why || '';
+    $('#f-after').value = it.after || '';
+    $('#save').textContent = '書き直して保存';
+    $('#cancel-edit').hidden = false;
+    $('#intro').textContent = 'この項目を書き直しています。';
+    applyType(); applyStrength();
+    setView('write');
+    window.scrollTo(0, 0);
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var title = $('#f-title').value.trim();
+    if (!title) { toast('最初の1行だけ書いてください'); $('#f-title').focus(); return; }
+    var rawUrl = $('#f-url').value.trim();
+    var url = normUrl(rawUrl);
+    if (rawUrl && !url) { toast('リンクの形式を確認してください'); $('#f-url').focus(); return; }
+    var rawPrice = $('#f-price').value.trim();
+    var price = rawPrice ? parsePrice(rawPrice) : null;
+    if (rawPrice && price === null) { toast('値段は数字で入れてください'); $('#f-price').focus(); return; }
+    var btn = $('#save');
+    btn.disabled = true;
+    var body = { type: ctype, title: title, url: url, price: price, why: $('#f-why').value.trim(), after: $('#f-after').value.trim(), strength: strength };
+    var ok;
+    if (editingId) {
+      body.updatedAt = Date.now();
+      ok = await act(function () { return patchItem(editingId, body); }, '書き直しました');
+      if (ok) { resetForm(); setView('list'); }
+    } else {
+      var now = Date.now();
+      Object.assign(body, { status: 'active', createdAt: now, confirmedAt: now, confirmCount: 0, afterNote: '' });
+      ok = await act(function () { return createItem(body); }, '残しました');
+      if (ok) { resetForm(); window.scrollTo(0, 0); }
+    }
+    btn.disabled = false;
+  });
+  $('#cancel-edit').addEventListener('click', function () { resetForm(); setView('list'); });
+
+  /* ---------- list ---------- */
+  function buildFilters() {
+    var ft = $('#f-type'), fs = $('#f-state');
+    [['all', 'すべて'], ['want', 'ほしい'], ['do', 'やりたい']].forEach(function (p) {
+      ft.append(h('button', { type: 'button', 'data-v': p[0], text: p[1], onclick: function () { listType = p[0]; renderList(); } }));
+    });
+    [['active', 'いま'], ['done', 'かなった'], ['let_go', '手放した']].forEach(function (p) {
+      fs.append(h('button', { type: 'button', 'data-v': p[0], text: p[1], onclick: function () { listState = p[0]; renderList(); } }));
+    });
+  }
+
+  function textBlock(label, text) {
+    return h('div', { class: 'blk' }, h('h4', { text: label }), h('p', { text: text }));
+  }
+
+  function cardFor(it) {
+    var t = T[it.type === 'do' ? 'do' : 'want'];
+    var st = stateOf(it);
+    var open = !!expanded[it.id];
+    var head = h('button', { type: 'button', class: 'card-head', 'aria-expanded': String(open), onclick: function () {
+      expanded[it.id] = !expanded[it.id]; confirmDelete = null; renderList();
+    } },
+      h('span', { class: 'tag', text: t.name }),
+      h('span', { class: 'ctitle', text: it.title }),
+      h('span', { class: 'cmeta' },
+        h('span', { text: fmtDate(it.createdAt || Date.now()) }),
+        dots(it.strength || 3),
+        typeof it.price === 'number' ? h('span', { text: fmtYen(it.price) }) : null,
+        it.url ? h('span', { text: 'リンクあり' }) : null,
+        st === 'active' ? h('span', { text: daysSince(it.confirmedAt || it.createdAt) + '日前に確認' }) : h('span', { text: STATE_NAME[st] }))
+    );
+    var card = h('article', { class: 'card', 'data-type': it.type === 'do' ? 'do' : 'want' }, head);
+    if (!open) return card;
+
+    var body = h('div', { class: 'card-body' });
+    var lb = linkBlock(it.url);
+    if (lb) body.append(lb);
+    if (it.why) body.append(textBlock('きっかけ', it.why));
+    if (it.after) body.append(textBlock(t.afterShort, it.after));
+    if (it.confirmCount > 0) body.append(h('div', { class: 'blk' }, h('p', { text: '見直しで「まだ」と答えた回数：' + it.confirmCount })));
+    if (st !== 'active') {
+      var ta = h('textarea', { id: 'note-' + it.id, rows: '3', placeholder: st === 'done' ? '実際どうだった？' : 'なぜ手放した？' });
+      ta.value = it.afterNote || '';
+      ta.addEventListener('change', function () { act(function () { return patchItem(it.id, { afterNote: ta.value.trim() }); }, 'ひとこと を保存しました'); });
+      body.append(h('div', { class: 'field' }, h('label', { for: 'note-' + it.id, text: 'その後のひとこと' }), ta));
+    }
+    var row = h('div', { class: 'row' });
+    if (st === 'active') {
+      row.append(
+        h('button', { type: 'button', class: 'ghost main', text: t.got, onclick: function () { act(function () { return patchItem(it.id, { status: 'done', closedAt: Date.now() }); }, 'かなった項目に移しました'); } }),
+        h('button', { type: 'button', class: 'ghost', text: '手放す', onclick: function () { act(function () { return patchItem(it.id, { status: 'let_go', closedAt: Date.now() }); }, '手放した項目に移しました'); } })
+      );
+    } else {
+      row.append(h('button', { type: 'button', class: 'ghost main', text: 'いまに戻す', onclick: function () { act(function () { return patchItem(it.id, { status: 'active', confirmedAt: Date.now() }); }, 'いまに戻しました'); } }));
+    }
+    row.append(h('button', { type: 'button', class: 'ghost', text: '書き直す', onclick: function () { startEdit(it); } }));
+    var armed = confirmDelete === it.id;
+    row.append(h('button', { type: 'button', class: 'ghost danger', text: armed ? 'もう一度押すと削除' : '削除', onclick: function () {
+      if (!armed) { confirmDelete = it.id; renderList(); setTimeout(function () { if (confirmDelete === it.id) { confirmDelete = null; renderList(); } }, 4000); return; }
+      confirmDelete = null;
+      act(function () { return removeItem(it.id); }, '削除しました');
+    } }));
+    body.append(row);
+    card.append(body);
+    return card;
+  }
+
+  function renderList() {
+    if (!ready) { renderPending = false; }
+    var ae = document.activeElement;
+    if (ae && ae.tagName === 'TEXTAREA' && $('#cards').contains(ae)) { renderPending = true; return; }
+    renderPending = false;
+
+    [].forEach.call($('#f-type').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === listType)); });
+    [].forEach.call($('#f-state').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === listState)); });
+
+    var box = $('#cards');
+    box.textContent = '';
+    if (!ready) { box.append(h('div', { class: 'empty', text: '読み込み中…' })); return; }
+    if (!items.length) {
+      box.append(h('div', { class: 'empty' }, h('strong', { text: 'まだ何も書いていません' }), '「書く」で最初の1行を残すと、ここに並びます。'));
+      return;
+    }
+    var shown = items.filter(function (it) {
+      return (listType === 'all' || it.type === listType) && stateOf(it) === listState;
+    });
+    if (!shown.length) {
+      box.append(h('div', { class: 'empty', text: 'この条件に合うものはありません。' }));
+      return;
+    }
+    shown.forEach(function (it) { box.append(cardFor(it)); });
+  }
+
+  /* ---------- review ---------- */
+  function renderReview() {
+    var box = $('#review');
+    box.textContent = '';
+    if (!ready) { box.append(h('div', { class: 'empty', text: '読み込み中…' })); return; }
+    var list = reviewList();
+    if (!list.length) {
+      box.append(h('div', { class: 'empty' }, h('strong', { text: '見直す項目はありません' }), '書いてから7日たつと、ここで「いまも？」と聞きます。'));
+      return;
+    }
+    var it = list[0];
+    var t = T[it.type === 'do' ? 'do' : 'want'];
+    var card = h('div', { class: 'rv', 'data-type': it.type === 'do' ? 'do' : 'want' },
+      h('div', { class: 'cmeta' }, h('span', { class: 'tag', text: t.name }), h('span', { text: '書いてから' + daysSince(it.createdAt) + '日' }), h('span', { text: (it.confirmCount || 0) + 1 + '回目の見直し' }), h('span', { text: 'あと' + list.length + '件' }), typeof it.price === 'number' ? h('span', { text: fmtYen(it.price) }) : null),
+      h('p', { class: 'rt', text: it.title }),
+      it.why ? textBlock('きっかけ', it.why) : null,
+      linkBlock(it.url),
+      h('p', { class: 'q', text: t.question }),
+      h('div', { class: 'stack' },
+        h('button', { type: 'button', class: 'yes', text: t.still, onclick: function () {
+          act(function () { return patchItem(it.id, { confirmedAt: Date.now(), confirmCount: (it.confirmCount || 0) + 1 }); }, 'まだ続けます');
+        } }),
+        h('button', { type: 'button', text: t.got, onclick: function () {
+          act(function () { return patchItem(it.id, { status: 'done', closedAt: Date.now() }); }, 'かなった項目に移しました');
+        } }),
+        h('button', { type: 'button', text: '気持ちが薄れた（手放す）', onclick: function () {
+          act(function () { return patchItem(it.id, { status: 'let_go', closedAt: Date.now() }); }, '手放した項目に移しました');
+        } })
+      )
+    );
+    box.append(card);
+  }
+
+  /* ---------- shell ---------- */
+  function renderMeta() {
+    var el = $('#meta');
+    if (!ready) { el.textContent = '読み込み中…'; return; }
+    var act_ = items.filter(function (it) { return stateOf(it) === 'active'; });
+    var w = act_.filter(function (i) { return i.type === 'want'; }).length;
+    var d = act_.filter(function (i) { return i.type === 'do'; }).length;
+    var total = act_.reduce(function (s, i) { return s + (typeof i.price === 'number' ? i.price : 0); }, 0);
+    el.textContent = act_.length
+      ? 'いま　ほしい ' + w + '件 ／ やりたい ' + d + '件' + (total ? ' ／ 値段の合計 ' + fmtYen(total) : '')
+      : 'まだ何も書いていません';
+  }
+  function renderNotice() {
+    var n = $('#notice');
+    n.hidden = !notice;
+    n.textContent = notice;
+  }
+  function renderBadge() {
+    var c = ready ? reviewList().length : 0;
+    var b = $('#rv-badge');
+    b.hidden = c === 0;
+    b.textContent = String(c);
+  }
+  function renderAll() {
+    renderMeta(); renderNotice(); renderBadge(); renderList(); renderReview();
+  }
+  function setView(v) {
+    view = v;
+    ['write', 'list', 'review'].forEach(function (n) { $('#view-' + n).hidden = n !== v; });
+    [].forEach.call(document.querySelectorAll('.tabs [role="tab"]'), function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.view === v));
+    });
+    if (v === 'list') renderList();
+    if (v === 'review') renderReview();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.tabs [role="tab"]').forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.dataset.view); });
+  });
+  document.addEventListener('focusout', function () {
+    if (renderPending) setTimeout(function () { if (renderPending) renderList(); }, 0);
+  });
+
+  buildComposerControls();
+  buildFilters();
+  applyType();
+  applyStrength();
+  renderAll();
+})();
+</script>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style id="pochi-theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
+--bg:#cfe3c4!important;--surface:#e0efd8!important;--paper:#e0efd8!important;--ink:#1d2b1f!important;--muted:#47604a!important;--sub:#47604a!important;--line:#7f9a7c!important;--done:#6d856d!important;
+--accent:#1d2b1f!important;--accent-ink:#cfe3c4!important;--ing-bg:#b7d2ac!important;--ing-fg:#1d2b1f!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#1d2b1f!important;--want-soft:#b7d2ac!important;--on-want:#cfe3c4!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#1d2b1f!important;--ai-soft:#b7d2ac!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotGothic16,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#cfe3c4!important;color:#1d2b1f!important}
+button{border-width:2px!important}
+input,textarea,select{border:2px solid #1d2b1f!important;background-color:#f1f8ec!important;color:#1d2b1f!important}
+input[type=checkbox]{border:0!important;accent-color:#1d2b1f}
+</style>
+</body></html>

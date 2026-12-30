@@ -1,0 +1,462 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>あしたメモ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  /* Layout: 1カラムの縦リスト。上に日付の見出し、下に親指で届く入力バー。罫線で区切るだけで、カードは使わない。 */
+  :root {
+    --bg: #EEF1F6;
+    --surface: #FFFFFF;
+    --ink: #1B2233;
+    --muted: #66708A;
+    --line: #D8DDE8;
+    --accent: #D9622B;
+    --accent-ink: #FFFFFF;
+    --done: #98A1B5;
+    --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+    --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1320;
+      --surface: #181D2E;
+      --ink: #E9ECF4;
+      --muted: #8F98B0;
+      --line: #272E45;
+      --accent: #F2A25C;
+      --accent-ink: #1A1206;
+      --done: #5C6580;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1320;
+    --surface: #181D2E;
+    --ink: #E9ECF4;
+    --muted: #8F98B0;
+    --line: #272E45;
+    --accent: #F2A25C;
+    --accent-ink: #1A1206;
+    --done: #5C6580;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    padding-block: 20px 140px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .eyebrow { font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.12em; color: var(--accent); margin: 0; }
+  .sync { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+  .date { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1.2; margin: 0; text-wrap: balance; }
+  .date small { font-size: 20px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .summary { color: var(--muted); font-size: 14px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 14px; border: 1px solid var(--line); }
+  .tab { border: 0; background: transparent; padding: 10px 8px; border-radius: 10px; font-weight: 700; color: var(--muted); display: flex; justify-content: center; align-items: baseline; gap: 8px; min-height: 44px; }
+  .tab .n { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .row { display: flex; align-items: flex-start; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .check { flex: none; width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; }
+  .check span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; }
+  .check svg { width: 14px; height: 14px; opacity: 0; }
+  .row.done .check span { background: var(--accent); border-color: var(--accent); }
+  .row.done .check svg { opacity: 1; }
+  .body { flex: 1; min-width: 0; padding: 10px 0; }
+  .text { margin: 0; overflow-wrap: anywhere; cursor: text; }
+  .row.done .text { color: var(--done); text-decoration: line-through; }
+  .edit { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 10px; }
+  .acts { flex: none; display: flex; align-items: center; }
+  .act { border: 0; background: transparent; min-width: 40px; height: 44px; padding: 0 6px; color: var(--muted); font-size: 12px; display: grid; place-items: center; }
+  .act.star { font-size: 20px; line-height: 1; }
+  .act.star[aria-pressed="true"] { color: var(--accent); }
+  .act.del { font-size: 20px; }
+
+  .carry { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
+  .carry-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 4px; }
+  .carry-head h2 { font-family: var(--font-display); font-size: 15px; margin: 0; color: var(--muted); }
+  .carry-all { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; min-height: 36px; }
+
+  .empty { color: var(--muted); padding: 28px 4px; margin: 0; text-wrap: balance; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .bar-in { max-width: 560px; margin: 0 auto; display: flex; gap: 8px; }
+  .bar input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 48px; }
+  .bar input::placeholder { color: var(--muted); }
+  .bar button { flex: none; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .check span, .tab { transition: background-color .15s, border-color .15s; }
+  }
+</style>
+
+<main class="wrap">
+  <header>
+    <div class="top">
+      <p class="eyebrow" id="eyebrow">あした</p>
+      <span class="sync" id="sync" aria-live="polite"></span>
+    </div>
+    <h1 class="date" id="date"></h1>
+    <p class="summary" id="summary"></p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="表示する日">
+    <button class="tab" role="tab" id="tab-tomorrow" aria-selected="true">あした<span class="n" id="n-tomorrow">0</span></button>
+    <button class="tab" role="tab" id="tab-today" aria-selected="false">きょう<span class="n" id="n-today">0</span></button>
+  </div>
+
+  <section>
+    <div class="carry" id="carry" hidden>
+      <div class="carry-head">
+        <h2 id="carry-title"></h2>
+        <button class="carry-all" id="carry-all" type="button">すべてきょうに移す</button>
+      </div>
+      <ul class="list" id="carry-list"></ul>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+</main>
+
+<form class="bar" id="addForm" autocomplete="off">
+  <div class="bar-in">
+    <input id="addInput" type="text" enterkeyhint="done" maxlength="200" aria-label="やりたいことを入力">
+    <button type="submit">追加</button>
+  </div>
+</form>
+
+<script>
+(function () {
+  var LS_KEY = "ashita-memo:v1";
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  var state = { items: [], updatedAt: 0 };
+  var tab = "tomorrow";
+  var editingId = null;
+  var ref = null, writing = false, dirty = false, timer = null;
+
+  function $(s) { return document.querySelector(s); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function dateObj(offset) {
+    var d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offset);
+    return d;
+  }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function dateStr(offset) { return ymd(dateObj(offset)); }
+  function newId() {
+    try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.items)) state = { items: d.items, updatedAt: d.updatedAt || 0 };
+      }
+    } catch (e) {}
+  }
+  function saveLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function prune() {
+    var limit = dateStr(-14);
+    state.items = state.items.filter(function (i) { return !(i.done && i.date < limit); });
+  }
+  function setSync(kind) {
+    $("#sync").textContent = kind === "ok" ? "同期済み" : kind === "local" ? "この端末に保存" : "";
+  }
+
+  function persist() {
+    state.updatedAt = Date.now();
+    saveLocal();
+    scheduleRemote();
+  }
+  function scheduleRemote() {
+    if (!ref) return;
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(flush, 500);
+  }
+  function flush() {
+    if (writing || !dirty || !ref) return;
+    writing = true;
+    dirty = false;
+    var snapshot = { items: state.items, updatedAt: state.updatedAt };
+    ref.set(snapshot).then(function () {
+      setSync("ok");
+    }).catch(function () {
+      setSync("local");
+    }).then(function () {
+      writing = false;
+      if (dirty) flush();
+    });
+  }
+
+  function cmp(a, b) {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (!!a.star !== !!b.star) return a.star ? -1 : 1;
+    return (a.created || 0) - (b.created || 0);
+  }
+  function find(id) {
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
+    return null;
+  }
+
+  function checkSvg() {
+    var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 14 14");
+    s.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M2.5 7.5l3 3 6-7");
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke", "var(--accent-ink)");
+    p.setAttribute("stroke-width", "2.2");
+    p.setAttribute("stroke-linecap", "round");
+    p.setAttribute("stroke-linejoin", "round");
+    s.appendChild(p);
+    return s;
+  }
+
+  function buildRow(item, todayKey) {
+    var li = el("li", "row" + (item.done ? " done" : ""));
+
+    var chk = el("button", "check");
+    chk.type = "button";
+    chk.setAttribute("role", "checkbox");
+    chk.setAttribute("aria-checked", item.done ? "true" : "false");
+    chk.setAttribute("aria-label", "完了にする");
+    var ring = el("span");
+    ring.appendChild(checkSvg());
+    chk.appendChild(ring);
+    chk.addEventListener("click", function () {
+      item.done = !item.done;
+      persist();
+      render();
+    });
+    li.appendChild(chk);
+
+    var body = el("div", "body");
+    if (editingId === item.id) {
+      var inp = el("input", "edit");
+      inp.type = "text";
+      inp.value = item.text;
+      inp.maxLength = 200;
+      inp.setAttribute("aria-label", "内容を編集");
+      var finished = false;
+      var finish = function (save) {
+        if (finished) return;
+        finished = true;
+        var v = inp.value.trim();
+        if (save && v && v !== item.text) { item.text = v; persist(); }
+        editingId = null;
+        render();
+      };
+      inp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        else if (e.key === "Escape") finish(false);
+      });
+      inp.addEventListener("blur", function () { finish(true); });
+      body.appendChild(inp);
+      setTimeout(function () { inp.focus(); inp.select(); }, 0);
+    } else {
+      var t = el("p", "text", item.text);
+      t.addEventListener("click", function () { editingId = item.id; render(); });
+      body.appendChild(t);
+    }
+    li.appendChild(body);
+
+    var acts = el("div", "acts");
+    var star = el("button", "act star", item.star ? "★" : "☆");
+    star.type = "button";
+    star.setAttribute("aria-pressed", item.star ? "true" : "false");
+    star.setAttribute("aria-label", "最優先");
+    star.addEventListener("click", function () { item.star = !item.star; persist(); render(); });
+    acts.appendChild(star);
+
+    var toToday = item.date !== todayKey;
+    var mv = el("button", "act", toToday ? "きょうへ" : "あしたへ");
+    mv.type = "button";
+    mv.addEventListener("click", function () {
+      item.date = toToday ? todayKey : dateStr(1);
+      persist();
+      render();
+    });
+    acts.appendChild(mv);
+
+    var del = el("button", "act del", "×");
+    del.type = "button";
+    del.setAttribute("aria-label", "削除");
+    del.addEventListener("click", function () {
+      state.items = state.items.filter(function (x) { return x.id !== item.id; });
+      persist();
+      render();
+    });
+    acts.appendChild(del);
+    li.appendChild(acts);
+    return li;
+  }
+
+  function render() {
+    var todayKey = dateStr(0), tomorrowKey = dateStr(1);
+    var isTomorrow = tab === "tomorrow";
+    var key = isTomorrow ? tomorrowKey : todayKey;
+    var d = dateObj(isTomorrow ? 1 : 0);
+
+    $("#eyebrow").textContent = isTomorrow ? "あした" : "きょう";
+    var h = $("#date");
+    h.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日";
+    var wd = el("small", null, WD[d.getDay()] + "曜日");
+    h.appendChild(wd);
+
+    $("#tab-tomorrow").setAttribute("aria-selected", isTomorrow ? "true" : "false");
+    $("#tab-today").setAttribute("aria-selected", isTomorrow ? "false" : "true");
+    var open = function (k) { return state.items.filter(function (i) { return i.date === k && !i.done; }).length; };
+    $("#n-tomorrow").textContent = open(tomorrowKey);
+    $("#n-today").textContent = open(todayKey);
+
+    var items = state.items.filter(function (i) { return i.date === key; }).sort(cmp);
+    var left = items.filter(function (i) { return !i.done; }).length;
+    $("#summary").textContent = items.length ? "のこり " + left + " / " + items.length + " 件" : "";
+
+    var carry = isTomorrow ? [] : state.items.filter(function (i) { return i.date < todayKey && !i.done; }).sort(cmp);
+    var carryBox = $("#carry");
+    carryBox.hidden = carry.length === 0;
+    var carryList = $("#carry-list");
+    carryList.replaceChildren();
+    if (carry.length) {
+      $("#carry-title").textContent = "持ち越し " + carry.length + " 件";
+      carry.forEach(function (i) { carryList.appendChild(buildRow(i, todayKey)); });
+    }
+
+    var list = $("#list");
+    list.replaceChildren();
+    items.forEach(function (i) { list.appendChild(buildRow(i, todayKey)); });
+
+    var empty = $("#empty");
+    if (items.length === 0) {
+      empty.hidden = false;
+      empty.textContent = isTomorrow
+        ? "あしたやりたいことを、思いついた順に下の欄へ書いておきましょう。"
+        : "きょうの分はまだありません。あしたの項目を「きょうへ」で移すか、下の欄に書き足せます。";
+    } else {
+      empty.hidden = true;
+    }
+    $("#addInput").placeholder = isTomorrow ? "あしたやりたいこと" : "きょうやること";
+  }
+
+  $("#tab-tomorrow").addEventListener("click", function () { tab = "tomorrow"; editingId = null; render(); });
+  $("#tab-today").addEventListener("click", function () { tab = "today"; editingId = null; render(); });
+  $("#carry-all").addEventListener("click", function () {
+    var todayKey = dateStr(0);
+    state.items.forEach(function (i) { if (i.date < todayKey && !i.done) i.date = todayKey; });
+    persist();
+    render();
+  });
+  $("#addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var inp = $("#addInput");
+    var v = inp.value.trim();
+    if (!v) return;
+    state.items.push({
+      id: newId(),
+      text: v,
+      date: tab === "tomorrow" ? dateStr(1) : dateStr(0),
+      done: false,
+      star: false,
+      created: Date.now()
+    });
+    inp.value = "";
+    persist();
+    render();
+    inp.focus();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && editingId === null) render();
+  });
+
+  loadLocal();
+  render();
+
+  function connect() {
+    var cl = window.claude;
+    if (!cl || !cl.use) { setSync("local"); return; }
+    Promise.all([cl.use("db"), cl.use("user")]).then(function (r) {
+      var db = r[0], user = r[1];
+      if (!db || !user) { setSync("local"); return; }
+      return user.id().then(function (uid) {
+        if (!uid) { setSync("local"); return; }
+        ref = db.doc("data/users/" + uid + "/memo");
+        ref.onSnapshot(function (snap) {
+          if (snap.metadata && snap.metadata.hasPendingWrites) return;
+          if (snap.exists) {
+            var data = snap.data() || {};
+            var remoteAt = data.updatedAt || 0;
+            if (remoteAt > state.updatedAt && editingId === null) {
+              state = {
+                items: (Array.isArray(data.items) ? data.items : []).map(function (x) { return Object.assign({}, x); }),
+                updatedAt: remoteAt
+              };
+              saveLocal();
+              render();
+            } else if (remoteAt < state.updatedAt) {
+              dirty = true;
+              flush();
+            }
+          } else if (state.items.length) {
+            dirty = true;
+            flush();
+          }
+          setSync("ok");
+        }, function () { setSync("local"); });
+      });
+    }).catch(function () { setSync("local"); });
+  }
+  connect();
+})();
+</script>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style id="pochi-theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
+--bg:#cfe3c4!important;--surface:#e0efd8!important;--paper:#e0efd8!important;--ink:#1d2b1f!important;--muted:#47604a!important;--sub:#47604a!important;--line:#7f9a7c!important;--done:#6d856d!important;
+--accent:#1d2b1f!important;--accent-ink:#cfe3c4!important;--ing-bg:#b7d2ac!important;--ing-fg:#1d2b1f!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#1d2b1f!important;--want-soft:#b7d2ac!important;--on-want:#cfe3c4!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#1d2b1f!important;--ai-soft:#b7d2ac!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotGothic16,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#cfe3c4!important;color:#1d2b1f!important}
+button{border-width:2px!important}
+input,textarea,select{border:2px solid #1d2b1f!important;background-color:#f1f8ec!important;color:#1d2b1f!important}
+input[type=checkbox]{border:0!important;accent-color:#1d2b1f}
+</style>
+</body></html>

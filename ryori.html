@@ -1,0 +1,903 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>料理ノート</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: 一本の台帳。左に日付と写真の小窓、右に料理名と食材タグ。展開すると写真を先頭に、材料・作り方・感想・タグ編集が開く。 */
+:root {
+  --bg: #eef1ee;
+  --surface: #fafbf9;
+  --ink: #1c2521;
+  --muted: #5f6c66;
+  --line: #d3dad5;
+  --accent: #2d4a6b;
+  --accent-ink: #ffffff;
+  --ing-bg: #dde7f1;
+  --ing-fg: #1f3a57;
+  --warn: #a8402b;
+  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121816;
+    --surface: #1a2220;
+    --ink: #e6ece8;
+    --muted: #93a19a;
+    --line: #2e3b36;
+    --accent: #8fb3db;
+    --accent-ink: #0f1a24;
+    --ing-bg: #24384d;
+    --ing-fg: #bcd3ea;
+    --warn: #e08a73;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121816;
+  --surface: #1a2220;
+  --ink: #e6ece8;
+  --muted: #93a19a;
+  --line: #2e3b36;
+  --accent: #8fb3db;
+  --accent-ink: #0f1a24;
+  --ing-bg: #24384d;
+  --ing-fg: #bcd3ea;
+  --warn: #e08a73;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.7;
+  padding-inline: 16px;
+  padding-block: 24px 64px;
+}
+main { max-width: 720px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.2; margin: 0; letter-spacing: 0.04em; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.btn { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+.btn.small { padding: 3px 10px; font-size: 13px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+.banner { border-left: 3px solid var(--warn); background: var(--surface); padding: 10px 14px; font-size: 13px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.panel h2 { font-family: var(--font-display); font-size: 19px; margin: 0; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label, .field > .lab { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; }
+.field input[type="text"], .field input[type="date"], .field textarea, .finder input, .addtag input, .addtag select {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0;
+}
+.field textarea { resize: vertical; line-height: 1.7; }
+.row2 { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
+@media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+.check { display: flex; align-items: center; gap: 8px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.msg { font-size: 13px; color: var(--warn); }
+
+.photo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.photo img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.photo-empty { width: 100%; border: 1px dashed var(--line); border-radius: 6px; padding: 26px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+
+.ingrows { display: flex; flex-direction: column; gap: 6px; }
+.ingrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 32px; gap: 6px; }
+.ingrow input { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 100%; min-width: 0; }
+.iconbtn { border: 1px solid var(--line); background: transparent; border-radius: 6px; cursor: pointer; color: var(--muted); }
+.iconbtn:hover { color: var(--warn); border-color: var(--warn); }
+
+.finder { display: flex; flex-direction: column; gap: 12px; }
+.finder input { padding: 10px 12px; }
+.kinds { display: flex; gap: 4px; flex-wrap: wrap; }
+.kind { border: 0; background: transparent; padding: 4px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 500; }
+.kind[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+.cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+.active-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 2px 10px; cursor: pointer; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.seg.lg button { padding: 5px 16px; font-size: 14px; font-weight: 500; }
+.seg.lg button[aria-pressed="true"] { font-weight: 700; }
+.seg.lg .n { font-variant-numeric: tabular-nums; margin-left: 4px; opacity: 0.8; }
+
+.tag { display: inline-flex; align-items: baseline; gap: 4px; font-size: 12.5px; line-height: 1.5; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; background: var(--ing-bg); color: var(--ing-fg); }
+.tag.sea { background: transparent; border-color: var(--line); color: var(--muted); }
+.tag.misc { background: var(--bg); border: 1px dashed var(--line); border-radius: 4px; color: var(--muted); }
+.tag .n { font-size: 11px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.tag[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-style: solid; }
+.tag.static { cursor: default; }
+.tag .x { border: 0; background: transparent; cursor: pointer; padding: 0 0 0 2px; font-size: 13px; line-height: 1; opacity: 0.7; }
+.tag .x:hover { opacity: 1; }
+
+.list { border-bottom: 1px solid var(--line); }
+.entry { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; padding-block: 16px; border-top: 1px solid var(--line); }
+.date { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.date .md { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.2; }
+.date .yr { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+.thumb { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); margin-top: 8px; }
+.entry-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rtitle { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; width: 100%; }
+.rtitle .nm { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.rtitle:hover .nm { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.chev { margin-left: auto; color: var(--muted); font-size: 13px; transition: transform 0.15s; }
+.rtitle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.badge, .again { font-size: 11px; padding: 0 7px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); letter-spacing: 0.05em; }
+.again { color: var(--accent); border-color: var(--accent); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 18px; }
+.hero { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.sec { display: flex; flex-direction: column; gap: 6px; }
+.sec-label { margin: 0; font-size: 12px; letter-spacing: 0.1em; color: var(--muted); font-weight: 500; }
+.ings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ings li { display: flex; align-items: baseline; gap: 8px; padding-block: 3px; }
+.ings .iname { overflow-wrap: anywhere; }
+.ings .dots { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--line); transform: translateY(-4px); }
+.ings .iamt { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.steps { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 4px; }
+.steps li { padding-left: 4px; overflow-wrap: anywhere; }
+.memo { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.tagedit { display: flex; flex-direction: column; gap: 8px; }
+.tagedit .lbl { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; min-width: 4.5em; }
+.tagedit .line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.addtag { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 6px; }
+@media (max-width: 480px) { .addtag { grid-template-columns: 1fr 1fr; } .addtag .btn { grid-column: 1 / -1; } }
+
+.empty { padding: 36px 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border-top: 1px solid var(--line); }
+.empty h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+.empty p { margin: 0; color: var(--muted); max-width: 34em; }
+
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+
+<main>
+  <header class="top">
+    <div>
+      <h1>料理ノート</h1>
+      <p class="sub" id="count">読み込み中…</p>
+    </div>
+    <button type="button" class="btn primary" id="newBtn">＋ 記録する</button>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <form class="panel" id="formPanel" novalidate hidden>
+    <h2 id="formTitle">料理を記録</h2>
+
+    <div class="photo" id="photoBox">
+      <img id="photoImg" alt="料理の写真のプレビュー" hidden>
+      <div class="photo-empty" id="photoEmpty">写真はまだありません</div>
+      <div class="actions">
+        <button type="button" class="btn small" id="photoBtn">写真を選ぶ</button>
+        <button type="button" class="btn small" id="photoDel" hidden>写真を外す</button>
+        <span class="msg" id="photoMsg" role="alert"></span>
+      </div>
+      <input type="file" id="f-photo" accept="image/*" class="sr" tabindex="-1" aria-label="写真ファイル">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="f-name">料理名</label>
+        <input type="text" id="f-name" autocomplete="off" placeholder="例: 鶏肉と玉ねぎの照り焼き丼">
+      </div>
+      <div class="field">
+        <label for="f-date">作った日</label>
+        <input type="date" id="f-date">
+      </div>
+    </div>
+
+    <div class="field" role="group" aria-labelledby="ingLab">
+      <span class="lab" id="ingLab">材料</span>
+      <div class="ingrows" id="ingRows"></div>
+      <div class="actions"><button type="button" class="btn small" id="addIng">＋ 材料を追加</button></div>
+      <p class="hint">材料名と分量を分けて書きます。分量は空でも構いません。分量の欄で Enter を押すと次の行に進みます。</p>
+    </div>
+
+    <div class="field">
+      <label for="f-steps">作り方</label>
+      <textarea id="f-steps" rows="6" placeholder="鶏肉を皮から焼く&#10;玉ねぎを加えて炒める&#10;調味料を入れて煮詰める"></textarea>
+      <p class="hint" id="stepsHint">1行に1手順で書くと、番号付きで表示されます。</p>
+    </div>
+
+    <div class="field">
+      <label for="f-notes">感想</label>
+      <textarea id="f-notes" rows="3" placeholder="例: 少し甘かったので、次は砂糖を減らす"></textarea>
+      <p class="hint" id="tagHint">食材・調味料・ジャンルは保存時に自動でタグになります。</p>
+    </div>
+
+    <label class="check"><input type="checkbox" id="f-again"> また作りたい</label>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="saveBtn">保存する</button>
+      <button type="button" class="btn" id="cancelBtn">キャンセル</button>
+      <span class="msg" id="formMsg" role="alert"></span>
+    </div>
+  </form>
+
+  <section class="finder">
+    <label class="sr" for="q">検索</label>
+    <input type="search" id="q" placeholder="料理名・食材・作り方で検索（ひらがな・カタカナどちらでも）" autocomplete="off">
+    <div id="viewbar"></div>
+    <div id="tagbar"></div>
+  </section>
+
+  <section id="list" aria-live="polite"></section>
+</main>
+
+<script>
+(function () {
+  var KINDS = [
+    { key: 'ing', label: '食材' },
+    { key: 'sea', label: '調味料' },
+    { key: 'misc', label: 'ジャンル・特徴' }
+  ];
+  var SEA_WORDS = ['醤油', 'しょうゆ', 'みりん', '砂糖', '塩', 'こしょう', '胡椒', '黒こしょう', '味噌', 'みそ', '酒', '料理酒', '酢', 'だし', '出汁', '顆粒だし', 'めんつゆ', '油', 'サラダ油', 'ごま油', 'オリーブオイル', 'コンソメ', '鶏がらスープの素', 'ケチャップ', 'トマトケチャップ', 'マヨネーズ', 'ソース', 'ウスターソース', '片栗粉', '小麦粉', 'バター', 'ごま', '七味', '一味', 'カレー粉', 'カレールウ', 'ラー油', '豆板醤', 'コチュジャン', 'オイスターソース', '焼肉のたれ', 'ポン酢', '白だし', 'はちみつ', '蜂蜜'];
+  var S = {
+    items: [], ready: false, local: false,
+    q: '', sel: new Set(), mode: 'all', kind: 'ing', againOnly: false,
+    open: null, editing: null, confirmDel: null,
+    tagging: new Set(), tagErr: new Map(), sampleOk: false, photoOk: false
+  };
+  var F = { blob: null, url: null, existing: null, removeImage: false };
+  var col = null, sample = null, assets = null, SEA = null;
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    var p = props || {};
+    Object.keys(p).forEach(function (k) {
+      var v = p[k];
+      if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var kids = [].concat(arguments[i]);
+      kids.forEach(function (kid) {
+        if (kid == null || kid === false) return;
+        el.append(kid.nodeType ? kid : document.createTextNode(kid));
+      });
+    }
+    return el;
+  }
+  function fold(s) {
+    return String(s || '').normalize('NFKC').toLowerCase()
+      .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  }
+  SEA = new Set(SEA_WORDS.map(fold));
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function tagsOf(it, kind) { return (it.tags && it.tags[kind]) || []; }
+  function allTags(it) { return tagsOf(it, 'ing').concat(tagsOf(it, 'sea'), tagsOf(it, 'misc')); }
+  function kindOfClass(k) { return k === 'ing' ? '' : ' ' + k; }
+  function ingsOf(it) { return Array.isArray(it.ingredients) ? it.ingredients : []; }
+  function stepLines(text) {
+    return String(text || '').split(/\n+/).map(function (l) {
+      return l.trim().replace(/^[0-9０-９]+[.．)）、]\s*/, '');
+    }).filter(Boolean);
+  }
+  function tagsFromIngredients(ings) {
+    var ing = [], sea = [];
+    ings.forEach(function (x) {
+      var n = String(x.n || '').trim().slice(0, 24);
+      if (!n) return;
+      var arr = SEA.has(fold(n)) ? sea : ing;
+      if (arr.indexOf(n) < 0) arr.push(n);
+    });
+    return { ing: ing.slice(0, 20), sea: sea.slice(0, 12), misc: [] };
+  }
+
+  /* ---------- 端末内保存 ---------- */
+  function idb(mode, fn) {
+    return new Promise(function (res, rej) {
+      var o = indexedDB.open('pochi-ryori', 1);
+      o.onupgradeneeded = function () { o.result.createObjectStore('kv'); };
+      o.onerror = function () { rej(o.error); };
+      o.onsuccess = function () {
+        var tx = o.result.transaction('kv', mode), q = fn(tx.objectStore('kv'));
+        tx.oncomplete = function () { o.result.close(); res(q.result); };
+        tx.onerror = tx.onabort = function () { o.result.close(); rej(tx.error); };
+      };
+    });
+  }
+  async function saveLocal(next) {
+    await idb('readwrite', function (s) { return s.put(next, 'items'); });
+    S.items = next; render();
+  }
+
+  /* ---------- 保存 ---------- */
+  async function putItem(data) {
+    if (col) { var ref = col.doc(); await ref.set(data); return ref.id; }
+    var id = 'l' + Date.now() + Math.random().toString(36).slice(2, 6);
+    await saveLocal(S.items.concat([Object.assign({ id: id }, data)]));
+    return id;
+  }
+  async function patchItem(id, patch) {
+    if (col) { await col.doc(id).update(patch); return; }
+    await saveLocal(S.items.map(function (x) { return x.id === id ? Object.assign({}, x, patch) : x; }));
+  }
+  async function removeItem(id) {
+    if (col) { await col.doc(id).delete(); return; }
+    await saveLocal(S.items.filter(function (x) { return x.id !== id; }));
+  }
+  async function dropAsset(id) {
+    if (!id || !assets) return;
+    try { await assets.delete(id); } catch (e) {}
+  }
+
+  /* ---------- 自動タグ付け ---------- */
+  function vocab() {
+    var out = {};
+    KINDS.forEach(function (k) {
+      var c = new Map();
+      S.items.forEach(function (it) { tagsOf(it, k.key).forEach(function (t) { c.set(t, (c.get(t) || 0) + 1); }); });
+      out[k.key] = Array.from(c.entries()).sort(function (a, b) { return b[1] - a[1]; })
+        .slice(0, k.key === 'ing' ? 80 : 30).map(function (e) { return e[0]; });
+    });
+    return out;
+  }
+  function clean(a, max) {
+    var arr = Array.isArray(a) ? a : [];
+    var seen = new Set();
+    arr.forEach(function (x) {
+      var t = String(x == null ? '' : x).trim().slice(0, 24);
+      if (t) seen.add(t);
+    });
+    return Array.from(seen).slice(0, max);
+  }
+  function errCopy(code) {
+    if (code === 'not_granted') return 'Claudeの利用が許可されていないため、自動タグ付けは行われませんでした。材料名からのタグはそのまま使えます。タグは下の欄から追加もできます。';
+    if (code === 'rate_limited') return '短時間に呼び出しが多かったため、タグ付けを止めました。少し待ってから「タグを付け直す」を押してください。';
+    if (code === 'unavailable') return 'この画面では自動タグ付けを使えません。材料名からのタグはそのまま使えます。タグは下の欄から追加もできます。';
+    if (code === 'invalid_json') return 'タグの形式を読み取れませんでした。もう一度試してください。';
+    return 'タグ付けに失敗しました。「タグを付け直す」でもう一度試せます。';
+  }
+  function payloadOf(it) {
+    return { name: it.name, ingredients: ingsOf(it), steps: it.steps || it.memo || '' };
+  }
+  async function autoTag(id, p) {
+    if (!sample) return;
+    S.tagging.add(id);
+    S.tagErr.delete(id);
+    renderList();
+    try {
+      var v = vocab();
+      var ingLines = p.ingredients.length
+        ? p.ingredients.map(function (x) { return '- ' + x.n + (x.a ? '（' + x.a + '）' : ''); }).join('\n')
+        : '（材料の記入なし）';
+      var prompt =
+        'あなたは料理メモに検索用タグを付けるアシスタントです。次の料理からタグを抽出してください。\n\n' +
+        'ルール:\n' +
+        '- ingredients: 材料一覧のうち食材にあたるもの（肉・魚・野菜・きのこ・卵・豆腐・麺・米・乳製品など）。分量や状態（みじん切り等）は含めない。表記ゆれは一般的な表記に統一する（例: 玉葱・たまねぎ → 玉ねぎ、鶏もも → 鶏もも肉）。\n' +
+        '- seasonings: 材料一覧のうち調味料・香辛料・だし（醤油、みりん、砂糖、塩、味噌、こしょう、カレー粉など）。水と油は含めない。\n' +
+        '- misc: 料理の特徴を最大4つ（和食・洋食・中華などのジャンル、煮込み・炒め物などの調理法、時短・作り置きなど）。\n' +
+        '- 材料一覧の項目は、食材か調味料のどちらかに必ず振り分ける。材料一覧が空のときは、作り方と料理名から確実にわかる食材だけを挙げる。\n' +
+        '- 既存のタグ一覧にあるものと同じ食材・調味料は、その表記をそのまま使う。\n' +
+        '- 書かれていないものは足さない。\n\n' +
+        '既存のタグ一覧:\n食材: ' + v.ing.join('、') + '\n調味料: ' + v.sea.join('、') + '\nジャンル・特徴: ' + v.misc.join('、') + '\n\n' +
+        '料理名: ' + p.name + '\n材料:\n' + ingLines + '\n作り方:\n' + String(p.steps || '').slice(0, 5000) + '\n\n' +
+        '次の形式のJSONだけを返してください。\n{"ingredients":["..."],"seasonings":["..."],"misc":["..."]}';
+      var r = await sample.json(prompt, { modelTier: 'quick' });
+      var tags = { ing: clean(r && r.ingredients, 20), sea: clean(r && r.seasonings, 12), misc: clean(r && r.misc, 6) };
+      await patchItem(id, { tags: tags, tagged: true });
+    } catch (e) {
+      S.tagErr.set(id, (e && e.code) || 'upstream_error');
+    } finally {
+      S.tagging.delete(id);
+      renderList();
+    }
+  }
+
+  /* ---------- タグ編集 ---------- */
+  function tagCopy(it) {
+    return { ing: tagsOf(it, 'ing').slice(), sea: tagsOf(it, 'sea').slice(), misc: tagsOf(it, 'misc').slice() };
+  }
+  async function addTag(id, kind, text) {
+    var t = String(text || '').trim().slice(0, 24);
+    if (!t) return;
+    var it = S.items.find(function (x) { return x.id === id; });
+    if (!it) return;
+    var tags = tagCopy(it);
+    if (tags[kind].indexOf(t) < 0) tags[kind].push(t);
+    await patchItem(id, { tags: tags, tagged: true });
+  }
+  async function removeTag(id, kind, t) {
+    var it = S.items.find(function (x) { return x.id === id; });
+    if (!it) return;
+    var tags = tagCopy(it);
+    tags[kind] = tags[kind].filter(function (x) { return x !== t; });
+    await patchItem(id, { tags: tags, tagged: true });
+  }
+
+  /* ---------- 写真 ---------- */
+  async function shrink(file) {
+    var max = 900, src, w, hh;
+    if (window.createImageBitmap) {
+      src = await createImageBitmap(file);
+      w = src.width; hh = src.height;
+    } else {
+      src = await new Promise(function (res, rej) {
+        var u = URL.createObjectURL(file), im = new Image();
+        im.onload = function () { URL.revokeObjectURL(u); res(im); };
+        im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('load')); };
+        im.src = u;
+      });
+      w = src.naturalWidth; hh = src.naturalHeight;
+    }
+    var s = Math.min(1, max / Math.max(w, hh));
+    var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(hh * s));
+    var c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(src, 0, 0, cw, ch);
+    return new Promise(function (res, rej) {
+      c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.85);
+    });
+  }
+  function clearPhotoBlob() {
+    if (F.url) { try { URL.revokeObjectURL(F.url); } catch (e) {} }
+    F.blob = null; F.url = null;
+  }
+  function updatePhoto() {
+    var src = F.url || (F.existing && !F.removeImage ? F.existing : null);
+    var img = $('photoImg');
+    if (src) img.setAttribute('src', src); else img.removeAttribute('src');
+    img.hidden = !src;
+    $('photoEmpty').hidden = !!src;
+    $('photoDel').hidden = !src;
+  }
+  function photoErr(e) {
+    var c = e && e.code;
+    if (c === 'too_large') return '写真が大きすぎて保存できませんでした。';
+    if (c === 'quota_or_state') return '写真の保存容量がいっぱいです。不要な写真を外してから試してください。';
+    if (c === 'rate_limited') return '短時間に操作が続いたため止めました。少し待ってからもう一度保存してください。';
+    return '写真を保存できませんでした。もう一度試してください。';
+  }
+
+  /* ---------- フォーム ---------- */
+  function addIngRow(n, a, focus) {
+    var rows = $('ingRows');
+    var nameIn = h('input', { type: 'text', 'aria-label': '材料名', placeholder: '材料名', autocomplete: 'off' });
+    var amtIn = h('input', { type: 'text', 'aria-label': '分量', placeholder: '分量', autocomplete: 'off' });
+    nameIn.value = n || '';
+    amtIn.value = a || '';
+    var del = h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'この材料を削除', onclick: function () {
+      row.remove();
+      if (!rows.children.length) addIngRow('', '', false);
+    } }, '✕');
+    var row = h('div', { class: 'ingrow' }, nameIn, amtIn, del);
+    rows.append(row);
+    if (focus) nameIn.focus();
+  }
+  function readIngredients() {
+    var out = [];
+    Array.from($('ingRows').children).forEach(function (row) {
+      var ins = row.querySelectorAll('input');
+      var n = ins[0].value.trim(), a = ins[1].value.trim();
+      if (n) out.push({ n: n.slice(0, 40), a: a.slice(0, 40) });
+    });
+    return out;
+  }
+  function openForm(it) {
+    S.editing = it ? it.id : null;
+    $('formTitle').textContent = it ? '記録を編集' : '料理を記録';
+    $('f-name').value = it ? it.name : '';
+    $('f-date').value = it ? (it.date || todayISO()) : todayISO();
+    $('f-again').checked = it ? !!it.again : false;
+    $('ingRows').replaceChildren();
+    var ings = it ? ingsOf(it) : [];
+    if (ings.length) ings.forEach(function (x) { addIngRow(x.n, x.a, false); });
+    else { addIngRow('', '', false); addIngRow('', '', false); addIngRow('', '', false); }
+    var legacy = it && it.steps == null && it.memo;
+    $('f-steps').value = it ? (it.steps != null ? it.steps : (it.memo || '')) : '';
+    $('f-notes').value = it ? (it.notes || '') : '';
+    $('stepsHint').textContent = legacy
+      ? '以前のメモをここに入れています。材料と感想に分けて書き直せます。'
+      : '1行に1手順で書くと、番号付きで表示されます。';
+    clearPhotoBlob();
+    F.existing = it ? (it.imageId || null) : null;
+    F.removeImage = false;
+    $('photoBox').hidden = !S.photoOk;
+    $('photoMsg').textContent = '';
+    updatePhoto();
+    $('formMsg').textContent = '';
+    $('formPanel').hidden = false;
+    $('formPanel').scrollIntoView({ block: 'start' });
+    $('f-name').focus();
+  }
+  function closeForm() { $('formPanel').hidden = true; S.editing = null; clearPhotoBlob(); }
+
+  async function onSave(e) {
+    e.preventDefault();
+    var name = $('f-name').value.trim();
+    var date = $('f-date').value || todayISO();
+    var ings = readIngredients();
+    var steps = $('f-steps').value.trim();
+    var notes = $('f-notes').value.trim();
+    var again = $('f-again').checked;
+    if (!name) { $('formMsg').textContent = '料理名を入力してください。'; $('f-name').focus(); return; }
+    $('saveBtn').disabled = true;
+    $('formMsg').textContent = '';
+    try {
+      var old = S.editing ? S.items.find(function (x) { return x.id === S.editing; }) : null;
+      var imageId = old ? (old.imageId || null) : null;
+      var toDelete = null;
+      if (F.removeImage && imageId) { toDelete = imageId; imageId = null; }
+      if (F.blob) {
+        if (!assets) throw { code: 'capability_disabled' };
+        var up;
+        try { up = await assets.upload(F.blob, { type: 'image/jpeg' }); }
+        catch (ue) { $('formMsg').textContent = photoErr(ue); return; }
+        if (imageId) toDelete = imageId;
+        imageId = up.id;
+      }
+      if (old) {
+        var id = old.id;
+        var changed = JSON.stringify(ingsOf(old)) !== JSON.stringify(ings) || (old.steps != null ? old.steps : (old.memo || '')) !== steps;
+        var retag = changed || !old.tagged;
+        var patch = { name: name, date: date, ingredients: ings, steps: steps, notes: notes, again: again, imageId: imageId };
+        if (old.memo != null) patch.memo = null;
+        if (retag) patch.tags = tagsFromIngredients(ings);
+        await patchItem(id, patch);
+        closeForm();
+        if (retag) autoTag(id, { name: name, ingredients: ings, steps: steps });
+      } else {
+        var nid = await putItem({
+          name: name, date: date, ingredients: ings, steps: steps, notes: notes, again: again, imageId: imageId,
+          tags: tagsFromIngredients(ings), tagged: false, createdAt: Date.now()
+        });
+        closeForm();
+        S.open = nid;
+        autoTag(nid, { name: name, ingredients: ings, steps: steps });
+      }
+      if (toDelete) dropAsset(toDelete);
+    } catch (err) {
+      $('formMsg').textContent = '保存できませんでした。もう一度試してください。';
+    } finally {
+      $('saveBtn').disabled = false;
+    }
+  }
+
+  async function addExample() {
+    var ings = [
+      { n: '鶏もも肉', a: '1枚' }, { n: '玉ねぎ', a: '1/2個' }, { n: '醤油', a: '大さじ2' },
+      { n: 'みりん', a: '大さじ2' }, { n: '砂糖', a: '小さじ1' }, { n: 'ごはん', a: '2杯分' }
+    ];
+    var id = await putItem({
+      name: '鶏肉と玉ねぎの照り焼き丼',
+      ingredients: ings,
+      steps: '鶏肉を皮から焼く\n玉ねぎを加えて炒める\n醤油・みりん・砂糖を入れて煮詰める\nごはんにのせる',
+      notes: '少し甘かった。次は砂糖を減らす。',
+      date: todayISO(), again: true, example: true, imageId: null,
+      tags: { ing: ['鶏もも肉', '玉ねぎ', 'ごはん'], sea: ['醤油', 'みりん', '砂糖'], misc: ['和食', '丼', '時短'] },
+      tagged: true, createdAt: Date.now()
+    });
+    S.open = id;
+    renderList();
+  }
+
+  /* ---------- 絞り込み ---------- */
+  function haystack(it) {
+    var ing = ingsOf(it).map(function (x) { return x.n + ' ' + (x.a || ''); });
+    return fold([it.name, it.steps, it.notes, it.memo].concat(ing, allTags(it)).join('\n'));
+  }
+  function filtered() {
+    var tokens = fold(S.q).split(/\s+/).filter(Boolean);
+    var sel = Array.from(S.sel);
+    return S.items.filter(function (it) {
+      if (S.againOnly && !it.again) return false;
+      if (tokens.length) {
+        var hay = haystack(it);
+        for (var i = 0; i < tokens.length; i++) if (hay.indexOf(tokens[i]) < 0) return false;
+      }
+      if (sel.length) {
+        var tg = allTags(it);
+        if (S.mode === 'all') { if (!sel.every(function (t) { return tg.indexOf(t) >= 0; })) return false; }
+        else { if (!sel.some(function (t) { return tg.indexOf(t) >= 0; })) return false; }
+      }
+      return true;
+    }).sort(function (a, b) {
+      var d = String(b.date || '').localeCompare(String(a.date || ''));
+      return d !== 0 ? d : (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+  function toggleSel(t) {
+    if (S.sel.has(t)) S.sel.delete(t); else S.sel.add(t);
+    render();
+  }
+
+  /* ---------- 描画 ---------- */
+  function renderTagbar() {
+    var bar = $('tagbar');
+    bar.replaceChildren();
+    var counts = {};
+    KINDS.forEach(function (k) {
+      var c = new Map();
+      S.items.forEach(function (it) { tagsOf(it, k.key).forEach(function (t) { c.set(t, (c.get(t) || 0) + 1); }); });
+      counts[k.key] = Array.from(c.entries()).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'ja'); });
+    });
+    var total = KINDS.reduce(function (n, k) { return n + counts[k.key].length; }, 0);
+    if (!total) return;
+    var wrap = h('div', { class: 'finder' });
+    var kinds = h('div', { class: 'kinds', role: 'group', 'aria-label': 'タグの種類' },
+      KINDS.map(function (k) {
+        return h('button', {
+          type: 'button', class: 'kind', 'aria-pressed': String(S.kind === k.key),
+          onclick: function () { S.kind = k.key; renderTagbar(); }
+        }, k.label + ' ' + counts[k.key].length);
+      }));
+    var cloud = h('div', { class: 'cloud' },
+      counts[S.kind].length ? counts[S.kind].map(function (e) {
+        return h('button', {
+          type: 'button', class: 'tag' + kindOfClass(S.kind), 'aria-pressed': String(S.sel.has(e[0])),
+          onclick: function () { toggleSel(e[0]); }
+        }, e[0], h('span', { class: 'n', text: String(e[1]) }));
+      }) : h('span', { class: 'muted', text: 'この種類のタグはまだありません。' }));
+    wrap.append(kinds, cloud);
+    if (S.sel.size) {
+      var af = h('div', { class: 'active-filter' },
+        h('span', { text: '絞り込み:' }),
+        Array.from(S.sel).map(function (t) {
+          return h('button', { type: 'button', class: 'tag', 'aria-pressed': 'true', 'aria-label': t + ' を外す', onclick: function () { toggleSel(t); } }, t + ' ✕');
+        }),
+        h('span', { class: 'seg', role: 'group', 'aria-label': '条件' },
+          h('button', { type: 'button', 'aria-pressed': String(S.mode === 'all'), onclick: function () { S.mode = 'all'; render(); } }, 'すべて含む'),
+          h('button', { type: 'button', 'aria-pressed': String(S.mode === 'any'), onclick: function () { S.mode = 'any'; render(); } }, 'どれか含む')),
+        h('button', { type: 'button', class: 'btn small', onclick: function () { S.sel.clear(); render(); } }, '解除'));
+      wrap.append(af);
+    }
+    bar.append(wrap);
+  }
+
+  function section(label, node) {
+    return h('section', { class: 'sec' }, h('h3', { class: 'sec-label', text: label }), node);
+  }
+
+  function entry(it) {
+    var open = S.open === it.id;
+    var parts = String(it.date || '').split('-');
+    var date = h('div', { class: 'date' },
+      h('span', { class: 'md', text: parts[1] && parts[2] ? (+parts[1]) + '/' + (+parts[2]) : '—' }),
+      h('span', { class: 'yr', text: parts[0] || '' }),
+      it.imageId ? h('img', { class: 'thumb', src: it.imageId, alt: '', loading: 'lazy', onerror: function (e) { e.target.hidden = true; } }) : null);
+
+    var head = h('button', {
+      type: 'button', class: 'rtitle', 'aria-expanded': String(open),
+      onclick: function () { S.open = open ? null : it.id; S.confirmDel = null; renderList(); }
+    },
+      h('span', { class: 'nm', text: it.name }),
+      it.example ? h('span', { class: 'badge', text: '例' }) : null,
+      it.again ? h('span', { class: 'again', text: 'また作る' }) : null,
+      h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }));
+
+    var ing = tagsOf(it, 'ing');
+    var tags = h('div', { class: 'tags' },
+      ing.map(function (t) {
+        return h('button', { type: 'button', class: 'tag', 'aria-pressed': String(S.sel.has(t)), onclick: function () { toggleSel(t); } }, t);
+      }),
+      S.tagging.has(it.id) ? h('span', { class: 'muted', text: 'タグ付け中…' }) : null,
+      (!allTags(it).length && !S.tagging.has(it.id)) ? h('span', { class: 'muted', text: 'タグなし' }) : null);
+
+    var main = h('div', { class: 'entry-main' }, head, tags);
+
+    if (open) {
+      var detail = h('div', { class: 'detail' });
+      if (it.imageId) {
+        detail.append(h('img', { class: 'hero', src: it.imageId, alt: it.name + ' の写真', onerror: function (e) { e.target.hidden = true; } }));
+      }
+      var ings = ingsOf(it), lines = stepLines(it.steps), hasBody = false;
+      if (ings.length) {
+        hasBody = true;
+        detail.append(section('材料', h('ul', { class: 'ings' }, ings.map(function (x) {
+          return h('li', {}, h('span', { class: 'iname', text: x.n }), h('span', { class: 'dots', 'aria-hidden': 'true' }), h('span', { class: 'iamt', text: x.a || '' }));
+        }))));
+      }
+      if (lines.length) {
+        hasBody = true;
+        detail.append(section('作り方', h('ol', { class: 'steps' }, lines.map(function (l) { return h('li', { text: l }); }))));
+      }
+      if (it.notes) { hasBody = true; detail.append(section('感想', h('p', { class: 'memo', text: it.notes }))); }
+      if (it.memo && it.steps == null) { hasBody = true; detail.append(section('メモ', h('p', { class: 'memo', text: it.memo }))); }
+      if (!hasBody) detail.append(h('p', { class: 'muted', text: '材料・作り方・感想はまだ書かれていません。「編集」から追加できます。' }));
+
+      var edit = h('div', { class: 'tagedit' });
+      KINDS.forEach(function (k) {
+        var list = tagsOf(it, k.key);
+        edit.append(h('div', { class: 'line' },
+          h('span', { class: 'lbl', text: k.label }),
+          list.length ? list.map(function (t) {
+            return h('span', { class: 'tag static' + kindOfClass(k.key) }, t,
+              h('button', { type: 'button', class: 'x', 'aria-label': t + ' を削除', onclick: function () { removeTag(it.id, k.key, t); } }, '✕'));
+          }) : h('span', { class: 'muted', text: 'なし' })));
+      });
+      var inp = h('input', { type: 'text', id: 'at-' + it.id, 'aria-label': 'タグを追加', placeholder: 'タグを追加（例: 長ねぎ）', autocomplete: 'off' });
+      var sel = h('select', { id: 'ak-' + it.id, 'aria-label': 'タグの種類' },
+        KINDS.map(function (k) { return h('option', { value: k.key, text: k.label }); }));
+      var doAdd = function () { var v = inp.value; inp.value = ''; addTag(it.id, sel.value, v); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doAdd(); } });
+      edit.append(h('div', { class: 'addtag' }, inp, sel, h('button', { type: 'button', class: 'btn small', onclick: doAdd }, '追加')));
+      detail.append(edit);
+
+      var err = S.tagErr.get(it.id);
+      if (err) detail.append(h('p', { class: 'msg', text: errCopy(err) }));
+
+      var acts = h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'btn small', onclick: function () { openForm(it); } }, '編集'),
+        h('button', { type: 'button', class: 'btn small', onclick: function () { patchItem(it.id, { again: !it.again }).catch(function () {}); } }, it.again ? '「また作る」を外す' : '「また作る」に入れる'),
+        S.sampleOk ? h('button', { type: 'button', class: 'btn small', disabled: S.tagging.has(it.id), onclick: function () { autoTag(it.id, payloadOf(it)); } }, 'タグを付け直す') : null,
+        S.confirmDel === it.id ? [
+          h('button', { type: 'button', class: 'btn small danger', onclick: async function () {
+            var img = it.imageId;
+            S.confirmDel = null; S.open = null;
+            try { await removeItem(it.id); dropAsset(img); } catch (e) {}
+            renderList();
+          } }, '本当に削除する'),
+          h('button', { type: 'button', class: 'btn small', onclick: function () { S.confirmDel = null; renderList(); } }, 'やめる')
+        ] : h('button', { type: 'button', class: 'btn small', onclick: function () { S.confirmDel = it.id; renderList(); } }, '削除'));
+      detail.append(acts);
+      main.append(detail);
+    }
+    return h('article', { class: 'entry' }, date, main);
+  }
+
+  function renderList() {
+    var box = $('list');
+    box.replaceChildren();
+    if (!S.ready) return;
+    if (!S.items.length) {
+      box.append(h('div', { class: 'empty' },
+        h('h2', { text: 'まだ記録がありません' }),
+        h('p', { text: '作った料理の材料・作り方・感想を保存すると、食材が自動でタグになります。あとから「玉ねぎ」「鶏肉」などで探せます。' }),
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'btn primary', onclick: function () { openForm(null); } }, '最初の1品を記録する'),
+          h('button', { type: 'button', class: 'btn', onclick: addExample }, '例を1件入れてみる'))));
+      return;
+    }
+    var list = filtered();
+    if (!list.length) {
+      var noFlag = S.againOnly && !S.q && !S.sel.size && !S.items.some(function (it) { return it.again; });
+      box.append(h('div', { class: 'empty' },
+        h('h2', { text: noFlag ? '「また作りたい」の料理はまだありません' : '条件に合う料理がありません' }),
+        h('p', { text: noFlag ? '記録を開いて「「また作る」に入れる」を押すか、記録の編集で「また作りたい」にチェックを入れると、ここに並びます。' : '検索ワードやタグの絞り込みを変えてみてください。' }),
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'btn', onclick: function () { S.q = ''; $('q').value = ''; S.sel.clear(); S.againOnly = false; render(); } }, noFlag ? 'すべての料理を見る' : '条件をすべて解除'))));
+      return;
+    }
+    var wrap = h('div', { class: 'list' });
+    list.forEach(function (it) { wrap.append(entry(it)); });
+    box.append(wrap);
+  }
+
+  function renderCount() {
+    if (!S.ready) { $('count').textContent = '読み込み中…'; return; }
+    var n = filtered().length, t = S.items.length;
+    $('count').textContent = (S.q || S.sel.size || S.againOnly) ? (n + '件が該当 / 全' + t + '件') : ('全' + t + '件');
+  }
+  function renderViewbar() {
+    var box = $('viewbar');
+    box.replaceChildren();
+    if (!S.items.length) return;
+    var n = S.items.filter(function (it) { return it.again; }).length;
+    box.append(h('div', { class: 'seg lg', role: 'group', 'aria-label': '表示する料理' },
+      h('button', { type: 'button', 'aria-pressed': String(!S.againOnly), onclick: function () { S.againOnly = false; render(); } }, 'すべて'),
+      h('button', { type: 'button', 'aria-pressed': String(S.againOnly), onclick: function () { S.againOnly = true; render(); } },
+        'また作りたい', h('span', { class: 'n', text: String(n) }))));
+  }
+  function render() { renderCount(); renderViewbar(); renderTagbar(); renderList(); }
+
+  /* ---------- 起動 ---------- */
+  async function use(name) {
+    try { return (window.claude && window.claude.use) ? await window.claude.use(name) : null; } catch (e) { return null; }
+  }
+  function banner(text) { var b = $('banner'); b.textContent = text; b.hidden = !text; }
+
+  async function init() {
+    $('newBtn').addEventListener('click', function () { openForm(null); });
+    $('cancelBtn').addEventListener('click', closeForm);
+    $('formPanel').addEventListener('submit', onSave);
+    $('addIng').addEventListener('click', function () { addIngRow('', '', true); });
+    $('photoBtn').addEventListener('click', function () { $('f-photo').click(); });
+    $('photoDel').addEventListener('click', function () {
+      clearPhotoBlob();
+      if (F.existing) F.removeImage = true;
+      updatePhoto();
+    });
+    $('f-photo').addEventListener('change', async function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      $('photoMsg').textContent = '';
+      try {
+        var b = await shrink(f);
+        clearPhotoBlob();
+        F.blob = b;
+        F.url = URL.createObjectURL(b);
+        F.removeImage = false;
+        updatePhoto();
+      } catch (err) {
+        $('photoMsg').textContent = 'この画像は読み込めませんでした。JPEGやPNGで試してください。';
+      }
+    });
+    $('formPanel').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+      var t = e.target;
+      if (!(t && t.matches && t.matches('input[type="text"]'))) return;
+      e.preventDefault();
+      var ins = Array.from($('formPanel').querySelectorAll('input[type="text"]'));
+      var i = ins.indexOf(t);
+      if (i >= 0 && i < ins.length - 1) ins[i + 1].focus();
+      else addIngRow('', '', true);
+    });
+    $('q').addEventListener('input', function (e) { S.q = e.target.value; renderCount(); renderList(); });
+    render();
+
+    var res = await Promise.all([use('db'), use('user'), use('sample'), use('assets')]);
+    var db = res[0], user = res[1];
+    sample = res[2];
+    assets = res[3] || { delete: async function () {}, upload: function (blob) {
+      return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok({ id: fr.result }); }; fr.onerror = ng; fr.readAsDataURL(blob); });
+    } };
+    S.sampleOk = !!sample;
+    S.photoOk = !!assets;
+    if (!sample) $('tagHint').textContent = '材料名がそのままタグになります。記録の中で追加もできます。';
+
+    var uid = null;
+    try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
+    if (db && uid) {
+      col = db.collection('data/users/' + uid);
+      col.onSnapshot(function (snap) {
+        S.items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        S.ready = true;
+        render();
+      }, function () {
+        S.local = true; col = null; S.ready = true;
+        banner('保存先との接続が切れました。この画面での入力は、ページを閉じると消えます。');
+        render();
+      });
+    } else {
+      try { S.items = (await idb('readonly', function (s) { return s.get('items'); })) || []; }
+      catch (e) { banner('この端末の保存領域を開けませんでした。'); }
+      S.ready = true;
+      render();
+    }
+    renderList();
+  }
+  init();
+})();
+</script>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style id="pochi-theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
+--bg:#cfe3c4!important;--surface:#e0efd8!important;--paper:#e0efd8!important;--ink:#1d2b1f!important;--muted:#47604a!important;--sub:#47604a!important;--line:#7f9a7c!important;--done:#6d856d!important;
+--accent:#1d2b1f!important;--accent-ink:#cfe3c4!important;--ing-bg:#b7d2ac!important;--ing-fg:#1d2b1f!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#1d2b1f!important;--want-soft:#b7d2ac!important;--on-want:#cfe3c4!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#1d2b1f!important;--ai-soft:#b7d2ac!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotGothic16,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#cfe3c4!important;color:#1d2b1f!important}
+button{border-width:2px!important}
+input,textarea,select{border:2px solid #1d2b1f!important;background-color:#f1f8ec!important;color:#1d2b1f!important}
+input[type=checkbox]{border:0!important;accent-color:#1d2b1f}
+</style>
+</body></html>

@@ -1,0 +1,742 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>浪費の訓練帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EDE8; --paper:#F6F8F4; --ink:#1D2622; --sub:#5E6B65; --line:#C9D1CB;
+  --ai:#2E3F86; --ai-soft:#DDE2F2; --kin:#A9851B; --kin-soft:#F1E8CC; --regret:#A8473C;
+  --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --gothic:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141A17; --paper:#1C2420; --ink:#E6ECE7; --sub:#98A69F; --line:#2F3A35;
+    --ai:#9DAEF0; --ai-soft:#262E4C; --kin:#E0BE5C; --kin-soft:#3A331C; --regret:#E08A7E;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141A17; --paper:#1C2420; --ink:#E6ECE7; --sub:#98A69F; --line:#2F3A35;
+  --ai:#9DAEF0; --ai-soft:#262E4C; --kin:#E0BE5C; --kin-soft:#3A331C; --regret:#E08A7E;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--gothic);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 18px 110px}
+header h1{font-family:var(--mincho);font-weight:700;font-size:1.9rem;letter-spacing:.08em;margin:8px 0 2px}
+header p{margin:0 0 20px;color:var(--sub);font-size:.88rem}
+.status{font-size:.75rem;color:var(--sub)}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
+nav.tabs button{flex:1;max-width:186px;background:none;border:0;padding:12px 0 14px;font-size:.9rem;color:var(--sub);cursor:pointer;position:relative}
+nav.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700}
+nav.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:35%;right:35%;top:0;height:3px;background:var(--ai);border-radius:0 0 3px 3px}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--kin);color:var(--paper);font-size:.7rem;line-height:18px}
+
+section[hidden]{display:none}
+.field{margin-bottom:26px}
+.field>label,.field>.q{display:block;font-weight:700;margin-bottom:8px}
+.hint{font-weight:400;color:var(--sub);font-size:.8rem;margin-left:6px}
+input[type=date]{appearance:none;-webkit-appearance:none;min-height:46px;display:block}
+input[type=text],input[type=number],input[type=date],textarea{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+textarea{min-height:92px;resize:vertical;line-height:1.7}
+.row{display:flex;gap:10px}
+.row .amount{flex:0 0 38%}
+.select{position:relative}
+.select::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select{width:100%;appearance:none;-webkit-appearance:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 40px 11px 13px;font:inherit;color:var(--ink);cursor:pointer}
+select:invalid,select option[value=""]{color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.scale{display:flex;gap:6px}
+.scale button{flex:1;height:46px;border:1px solid var(--line);background:var(--paper);border-radius:10px;cursor:pointer;font-family:var(--mincho);font-size:1.1rem}
+.scale button[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:var(--paper)}
+.scale-legend{display:flex;justify-content:space-between;font-size:.75rem;color:var(--sub);margin-top:4px}
+
+.ending{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ending button{border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 4px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.8rem;line-height:1.3}
+.ending button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ending svg{width:34px;height:34px}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+.toggle b{display:block}
+.toggle small{color:var(--sub);font-size:.8rem;line-height:1.5;display:block}
+.switch{flex:0 0 52px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;cursor:pointer}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--paper);transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--ai)}
+.switch[aria-checked="true"]::after{transform:translateX(22px)}
+
+.primary{width:100%;border:0;border-radius:12px;background:var(--ink);color:var(--paper);padding:15px;font-weight:700;font-size:1rem;cursor:pointer}
+.primary:disabled{opacity:.35;cursor:default}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:.85rem}
+.err{color:#B03A2E;font-size:.85rem;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1}
+
+.entry{display:grid;grid-template-columns:52px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.entry .mark svg{width:52px;height:52px}
+.entry h3{font-family:var(--mincho);font-weight:700;font-size:1.15rem;margin:0;line-height:1.4}
+.entry .meta{font-size:.78rem;color:var(--sub)}
+.entry .feel{margin:6px 0 0;font-size:.95rem}
+.entry .detail{grid-column:1/-1;background:var(--paper);border-radius:12px;padding:14px 16px;font-size:.9rem;cursor:default}
+.detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+.detail dt{color:var(--sub)}
+.detail dd{margin:0}
+.detail .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.pending{background:var(--kin-soft);border-radius:12px;padding:14px 16px;margin-top:10px}
+.pending p{margin:0 0 10px;font-size:.9rem}
+.pending .chips{margin-bottom:10px}
+.pending textarea{min-height:60px}
+.revisit{border-left:3px solid var(--kin);padding-left:10px;margin-top:10px}
+.empty{text-align:center;color:var(--sub);padding:48px 12px}
+.empty svg{width:70px;height:70px;margin-bottom:10px}
+
+.stat-hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px}
+.stat-hero div{background:var(--paper);border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px}
+.stat-hero svg{width:40px;height:40px;flex:0 0 40px}
+.stat-hero b{font-family:var(--mincho);font-size:1.6rem;line-height:1}
+.stat-hero span{display:block;font-size:.78rem;color:var(--sub);line-height:1.4}
+h2{font-family:var(--mincho);font-size:1.2rem;margin:30px 0 8px}
+h2+p.lead{margin:0 0 10px;color:var(--sub);font-size:.85rem}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{padding:10px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+ul.plain li small{color:var(--sub);display:block;font-size:.78rem}
+.bars div{display:grid;grid-template-columns:7.5em 1fr 2.4em;align-items:center;gap:10px;font-size:.85rem;margin:6px 0}
+.bars i{display:block;height:10px;border-radius:5px;background:var(--ai)}
+.bars em{font-style:normal;color:var(--sub);text-align:right}
+.logbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.logbar .ghost:first-child{margin-right:auto}
+.danger{border:0;border-radius:10px;padding:8px 14px;background:#B03A2E;color:#fff;font-size:.85rem;font-weight:700;cursor:pointer}
+.danger:disabled{opacity:.35;cursor:default}
+.ghost:disabled{opacity:.4;cursor:default}
+.entry .check{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:8px auto 0;border:2px solid var(--line);border-radius:8px;font-weight:700;color:var(--paper)}
+.entry.is-selected .check{background:var(--ai);border-color:var(--ai)}
+.five{color:var(--kin)}
+.five-list li{background:var(--kin-soft);border:0;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-family:var(--mincho);font-weight:700;font-size:1.02rem}
+.five-list li small{font-family:var(--gothic);font-weight:400}
+.bars span small{color:var(--sub)}
+.bars div{grid-template-columns:8.5em 1fr 2.4em}
+.items{margin-top:10px;border-left:2px solid var(--line);padding-left:12px}
+.items:empty{display:none}
+.item-row{display:grid;grid-template-columns:1fr 32% 36px;gap:8px;margin-bottom:8px}
+.item-row input{padding:9px 11px;font-size:.93rem}
+.item-row .rm{border:0;background:none;color:var(--sub);font-size:1.2rem;cursor:pointer;border-radius:8px}
+.add-item{margin-top:10px;background:none;border:1px dashed var(--line);border-radius:10px;padding:8px 14px;color:var(--sub);font-size:.88rem;cursor:pointer;width:100%}
+.items-sum{font-size:.8rem;color:var(--sub);margin-top:6px;text-align:right}
+.entry .items-list{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line);font-size:.88rem}
+.entry .items-list li{display:flex;justify-content:space-between;gap:12px}
+.entry .items-list span{color:var(--sub)}
+.fold{display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:none;border:0;padding:2px 0;color:var(--sub);font-size:.82rem;cursor:pointer}
+.fold span{font-size:.75rem}
+.month{background:var(--paper);border-radius:16px;padding:16px 18px 18px;margin-bottom:8px}
+.month-nav{display:flex;align-items:center;justify-content:space-between}
+.month-nav b{font-family:var(--mincho);font-size:1.05rem}
+.month-nav .ghost{padding:6px 12px}
+.month-total{font-family:var(--mincho);font-weight:700;font-size:2.2rem;text-align:center;margin-top:10px;line-height:1.2}
+.month-sub{text-align:center;font-size:.8rem;color:var(--sub);margin-bottom:6px}
+.month-split{list-style:none;margin:14px 0 10px;padding:0}
+.month-split li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.month-split svg{width:22px;height:22px}
+.month-split .five{text-align:center}
+.bars.money div{grid-template-columns:6.5em 1fr 5.5em}
+.editing{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ai-soft);border-radius:12px;padding:10px 12px 10px 16px;margin-bottom:22px;font-size:.9rem;font-weight:700}
+.rev-actions{display:flex;gap:14px;margin-top:4px}
+.link{background:none;border:0;padding:2px 0;color:var(--sub);font-size:.8rem;text-decoration:underline;cursor:pointer}
+.editing-rev textarea{min-height:70px;margin:8px 0}
+.editing-rev .chips{margin-top:6px}
+.danger-link{color:#B03A2E;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>浪費の訓練帳</h1>
+    <p>何にお金を使い、何を受け取れたか。<span class="status" id="status"></span></p>
+  </header>
+
+  <section id="tab-new">
+    <div class="editing" id="editBanner" hidden>
+      <span id="editLabel"></span>
+      <button type="button" class="ghost" id="cancelEdit">編集をやめる</button>
+    </div>
+    <div class="field">
+      <label for="bought">買った日</label>
+      <input id="bought" type="date">
+    </div>
+
+    <div class="field">
+      <label for="what">何に使った？</label>
+      <div class="row">
+        <input id="what" type="text" placeholder="例：駅前の喫茶店のプリン" autocomplete="off">
+        <input id="amount" class="amount" type="number" inputmode="numeric" min="0" placeholder="円">
+      </div>
+      <div class="items" id="items"></div>
+      <button type="button" class="add-item" id="addItem">＋ 内訳を追加</button>
+      <div class="items-sum" id="itemsSum" hidden></div>
+    </div>
+
+    <div class="field">
+      <label for="genre">ジャンル</label>
+      <div class="select"><select id="genre" required></select></div>
+    </div>
+
+    <div class="field">
+      <label for="motive">なぜ買った？</label>
+      <div class="select"><select id="motive" required></select></div>
+      <input id="motiveNote" type="text" placeholder="理由を書く" autocomplete="off" aria-label="その他の理由" hidden style="margin-top:8px">
+    </div>
+
+    <div class="field">
+      <span class="q">どれくらい味わえた？</span>
+      <div class="scale" id="savor"></div>
+      <div class="scale-legend"><span>上の空だった</span><span>じっくり味わえた</span></div>
+    </div>
+
+    <div class="field">
+      <span class="q">終わったとき、どうだった？</span>
+      <div class="ending" id="ending"></div>
+    </div>
+
+    <div class="field">
+      <label for="feel">そのときの気持ち</label>
+      <textarea id="feel" placeholder="感じたことをそのまま"></textarea>
+    </div>
+
+    <div class="field" id="laterField">
+      <label for="later">時間が経ってからの気持ち<span class="hint">任意・あとからログでも書けます</span></label>
+      <textarea id="later" placeholder="少し前の買い物を記録するときに"></textarea>
+    </div>
+
+    <button class="primary" id="save" disabled>記録する</button>
+    <div class="err" id="saveErr" hidden></div>
+  </section>
+
+  <section id="tab-log" hidden></section>
+  <section id="tab-look" hidden></section>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="new" aria-selected="true">記録する</button>
+  <button role="tab" data-tab="log" aria-selected="false">ログ<span id="pendingBadge"></span></button>
+  <button role="tab" data-tab="look" aria-selected="false">ふりかえり</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- 円相マーク：満ちた円＝満足して終わった／開いた円＝もっと欲しくなった ---------- */
+function enso(kind, size){
+  if(kind === "regret") return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="var(--regret)" stroke-width="5" stroke-linecap="round" stroke-dasharray="40 14 26 200" transform="rotate(-70 24 24)"/><path d="M17 31 L31 17" stroke="var(--regret)" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const c = kind === "full" ? "var(--ai)" : kind === "open" ? "var(--kin)" : "var(--sub)";
+  const dash = kind === "full" ? "" : kind === "open" ? 'stroke-dasharray="88 200"' : 'stroke-dasharray="3 7"';
+  const w = kind === "full" ? 7 : 5;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${dash} transform="rotate(-70 24 24)"/></svg>`;
+}
+
+const GENRES = ["食費","日用品","趣味・娯楽","交際費","交通費","衣服・美容","健康・医療","教養・教育","書籍","住まい","通信費","特別な支出","その他"];
+const MOTIVES = ["それ自体が欲しかった","おもしろそうだった","必要だった","話題だったから","人に見せたかった","なんとなく","その他"];
+function motiveLabel(e){ return e.motive==="その他" && e.motiveNote ? "その他（"+e.motiveNote+"）" : (e.motive||""); }
+const ENDINGS = [
+  {v:"full", t:"満足して\n終わった"},
+  {v:"open", t:"もっと\n欲しくなった"},
+  {v:"regret", t:"後悔\nした"},
+  {v:"none", t:"どちらでも\nない"}
+];
+const VERDICTS = ["今もよかった","薄れてきた","買わなくてよかった"];
+const REVISIT_DAYS = 3;
+
+/* ---------- 保存先：db（本人だけが見られる領域）→ なければこの端末 ---------- */
+const LOCAL_KEY = "rouhi-entries-v1";
+let entries = [];
+let backend = "local";
+let col = null;
+
+function readLocal(){ try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; }catch(e){ return []; } }
+function writeLocal(){ try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(entries)); }catch(e){} }
+
+async function persist(entry){
+  if(backend === "db"){
+    try{ await col.doc(entry.id).set(entry); return; }
+    catch(e){
+      if(e && e.code === "unavailable"){
+        await new Promise(r=>setTimeout(r, 400 + Math.random()*600));
+        try{ await col.doc(entry.id).set(entry); return; }catch(e2){}
+      }
+      switchToLocal("保存先に書き込めないため、この端末に保存しています");
+    }
+  }
+  const i = entries.findIndex(x=>x.id===entry.id);
+  if(i>=0) entries[i]=entry; else entries.push(entry);
+  writeLocal(); renderAll();
+}
+async function removeEntry(id){
+  if(backend === "db"){
+    entries = entries.filter(x=>x.id!==id); renderAll();
+    try{ await col.doc(id).delete(); return; }catch(e){ switchToLocal("保存先に書き込めないため、この端末に保存しています"); }
+  }
+  entries = entries.filter(x=>x.id!==id); writeLocal(); renderAll();
+}
+function switchToLocal(msg){
+  backend = "local"; entries = readLocal();
+  document.getElementById("status").textContent = msg ? "（"+msg+"）" : "";
+  renderAll();
+}
+
+async function initStore(){
+  entries = readLocal(); renderAll();
+  if(!window.claude || !window.claude.use) return;
+  try{
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if(!db || !user) return;
+    const uid = await user.id();
+    if(!uid) return;
+    col = db.doc("data/users/" + uid + "/log").collection("entries");
+    backend = "db";
+    col.onSnapshot(snap=>{
+      if(backend !== "db") return;
+      entries = snap.docs.map(d=>d.data()).filter(Boolean).map(d=>Object.assign({}, d));
+      renderAll();
+    }, ()=>switchToLocal());
+  }catch(e){ /* この端末に保存を続ける */ }
+}
+
+/* ---------- 記録フォーム ---------- */
+const form = {genre:null, motive:null, savor:null, ending:null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function buildForm(){
+  const opts = xs => `<option value="" disabled selected>選んでください</option>` + xs.map(x=>`<option value="${x}">${x}</option>`).join("");
+  $("genre").innerHTML = opts(GENRES);
+  $("motive").innerHTML = opts(MOTIVES);
+  $("savor").innerHTML = [1,2,3,4,5].map(n=>`<button aria-pressed="false" data-v="${n}" aria-label="${n}">${n}</button>`).join("");
+  $("ending").innerHTML = ENDINGS.map(e=>`<button aria-pressed="false" data-v="${e.v}">${enso(e.v)}<span>${e.t.replace("\n","<br>")}</span></button>`).join("");
+  ["genre","motive"].forEach(k=>$(k).addEventListener("change", ev=>{ form[k] = ev.target.value || null; checkReady(); }));
+  $("motive").addEventListener("change", ()=>{
+    const other = form.motive === "その他";
+    $("motiveNote").hidden = !other;
+    if(other) $("motiveNote").focus(); else $("motiveNote").value = "";
+  });
+  pick("savor","savor", v=>Number(v));
+  pick("ending","ending", v=>v);
+  ["what","feel"].forEach(id=>$(id).addEventListener("input", checkReady));
+  $("save").onclick = save;
+}
+function pick(containerId, key, cast){
+  $(containerId).addEventListener("click", ev=>{
+    const b = ev.target.closest("button"); if(!b) return;
+    const v = cast(b.dataset.v);
+    form[key] = form[key] === v ? null : v;
+    [...$(containerId).children].forEach(x=>x.setAttribute("aria-pressed", String(cast(x.dataset.v) === form[key])));
+    checkReady();
+  });
+}
+function checkReady(){
+  $("save").disabled = !($("what").value.trim() && form.genre && form.motive && form.savor && form.ending);
+}
+/* ---------- 内訳 ---------- */
+let amountTouched = false;
+function addItemRow(name="", amount="", focus=true){
+  const row = document.createElement("div");
+  row.className = "item-row";
+  row.innerHTML = `<input type="text" placeholder="例：『暇と退屈の倫理学』" aria-label="内訳の名前" autocomplete="off">
+    <input type="number" inputmode="numeric" min="0" placeholder="円" aria-label="内訳の金額">
+    <button type="button" class="rm" aria-label="この内訳を消す">×</button>`;
+  row.children[0].value = name; row.children[1].value = amount;
+  $("items").appendChild(row);
+  if(focus) row.children[0].focus();
+  updateItemsSum();
+}
+function readItems(){
+  return [...$("items").children].map(r=>({
+    name: r.children[0].value.trim(),
+    amount: r.children[1].value === "" ? null : Math.max(0, Number(r.children[1].value))
+  })).filter(it=>it.name || it.amount!=null);
+}
+function updateItemsSum(){
+  const its = readItems().filter(it=>it.amount!=null);
+  const sum = its.reduce((a,it)=>a+it.amount,0);
+  if(!its.length){ $("itemsSum").hidden = true; return; }
+  if(!amountTouched){ $("amount").value = sum; }
+  const total = $("amount").value === "" ? null : Number($("amount").value);
+  $("itemsSum").hidden = false;
+  $("itemsSum").textContent = "内訳の合計 " + yen(sum) + (total!=null && total!==sum ? "（合計と " + yen(Math.abs(total-sum)) + " ちがいます）" : "");
+}
+$("addItem").onclick = ()=>addItemRow();
+$("items").addEventListener("input", updateItemsSum);
+$("items").addEventListener("click", ev=>{
+  if(!ev.target.classList.contains("rm")) return;
+  ev.target.closest(".item-row").remove(); updateItemsSum();
+});
+$("amount").addEventListener("input", ()=>{ amountTouched = $("amount").value !== ""; updateItemsSum(); });
+
+let editingId = null;
+function resetForm(){
+  ["what","amount","feel","later"].forEach(id=>$(id).value="");
+  $("items").innerHTML = ""; amountTouched = false; updateItemsSum();
+  Object.assign(form,{genre:null,motive:null,savor:null,ending:null});
+  $("genre").selectedIndex = 0; $("motive").selectedIndex = 0;
+  $("motiveNote").value = ""; $("motiveNote").hidden = true;
+  document.querySelectorAll("#tab-new [aria-pressed]").forEach(b=>b.setAttribute("aria-pressed","false"));
+  editingId = null;
+  $("bought").value = toDateInput(Date.now()); $("bought").max = toDateInput(Date.now());
+  $("editBanner").hidden = true; $("laterField").hidden = false;
+  $("save").textContent = "記録する";
+  checkReady();
+}
+function startEdit(id){
+  const e = entries.find(x=>x.id===id); if(!e) return;
+  resetForm();
+  editingId = id;
+  $("bought").value = toDateInput(dayOf(e));
+  $("what").value = e.what || "";
+  (e.items||[]).forEach(it=>addItemRow(it.name||"", it.amount!=null?it.amount:"", false));
+  $("amount").value = e.amount!=null ? e.amount : "";
+  amountTouched = e.amount!=null; updateItemsSum();
+  form.genre = GENRES.includes(e.genre) ? e.genre : null;
+  form.motive = MOTIVES.includes(e.motive) ? e.motive : null;
+  $("genre").value = form.genre || ""; if(!form.genre) $("genre").selectedIndex = 0;
+  $("motive").value = form.motive || ""; if(!form.motive) $("motive").selectedIndex = 0;
+  $("motiveNote").hidden = form.motive !== "その他";
+  $("motiveNote").value = e.motiveNote || "";
+  form.savor = e.savor || null; form.ending = e.ending || null;
+  [...$("savor").children].forEach(b=>b.setAttribute("aria-pressed", String(Number(b.dataset.v)===form.savor)));
+  [...$("ending").children].forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===form.ending)));
+  $("feel").value = e.feel || "";
+  $("editLabel").textContent = fmtDate(dayOf(e)) + "の記録を編集中";
+  $("editBanner").hidden = false; $("laterField").hidden = true;
+  $("save").textContent = "変更を保存";
+  checkReady();
+  showTab("new");
+}
+$("cancelEdit").onclick = ()=>{ resetForm(); showTab("log"); };
+
+async function save(){
+  const fields = {
+    boughtAt: fromDateInput($("bought").value) || Date.now(),
+    what: $("what").value.trim(),
+    items: readItems(),
+    amount: $("amount").value === "" ? null : Math.max(0, Number($("amount").value)),
+    genre: form.genre, motive: form.motive,
+    motiveNote: form.motive==="その他" ? $("motiveNote").value.trim() : "", savor: form.savor, ending: form.ending,
+    feel: $("feel").value.trim()
+  };
+  $("save").disabled = true;
+  if(editingId){
+    const orig = entries.find(x=>x.id===editingId);
+    if(!orig){ resetForm(); toast("この記録は見つかりませんでした"); return; }
+    await persist(Object.assign({}, orig, fields));
+    const id = editingId;
+    resetForm(); openId = id; showTab("log");
+    toast("変更を保存しました");
+    return;
+  }
+  const entry = Object.assign({
+    id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    createdAt: Date.now(),
+    revisits: $("later").value.trim() ? [{at: Date.now(), verdict: null, note: $("later").value.trim()}] : []
+  }, fields);
+  await persist(entry);
+  resetForm();
+  toast(REVISIT_DAYS + "日後にもう一度、どう感じるか聞きます");
+}
+
+/* ---------- ログ ---------- */
+let openId = null;
+let selecting = false;
+let armed = null, armTimer = null;
+function arm(key){ armed = key; clearTimeout(armTimer); armTimer = setTimeout(()=>{ armed=null; renderLog(); }, 4000); }
+const selected = new Set();
+const revisitDraft = {};
+let revEdit = null; // {id, idx, verdict, note}
+function dayOf(e){ return e.boughtAt || e.createdAt; }
+function toDateInput(t){ const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fromDateInput(v){ if(!v) return null; const [y,m,d]=v.split("-").map(Number); return new Date(y,m-1,d,12).getTime(); }
+function isPending(e){ return (!e.revisits || e.revisits.length===0) && Date.now() - dayOf(e) >= REVISIT_DAYS*864e5; }
+function fmtDate(t){ const d=new Date(t); return `${d.getMonth()+1}月${d.getDate()}日`; }
+function yen(n){ return n==null ? "" : "¥" + Number(n).toLocaleString("ja-JP"); }
+
+const feelOpen = new Set();
+function renderLog(){
+  const el = $("tab-log");
+  const list = [...entries].sort((a,b)=>dayOf(b)-dayOf(a) || b.createdAt-a.createdAt);
+  if(!list.length){
+    el.innerHTML = `<div class="empty">${enso("none")}<p>まだ記録がありません。<br>最近お金を使ったものを1つ書いてみてください。</p></div>`;
+    return;
+  }
+  const pend = list.filter(isPending);
+  const bar = selecting
+    ? `<div class="logbar"><button class="ghost" data-act="cancel">やめる</button><button class="ghost" data-act="all">${selected.size===list.length?"選択を外す":"すべて選ぶ"}</button><button class="danger" data-act="delsel" ${selected.size?"":"disabled"}>${armed==="bulk"?"本当に消す":selected.size+"件を消す"}</button></div>`
+    : `<div class="logbar"><span class="status">${list.length}件</span><button class="ghost" data-act="select">選んで消す</button></div>`;
+  el.innerHTML = bar + (!selecting && pend.length ? `<p class="status">ふりかえり待ちが${pend.length}件あります。タップして答えてください。</p>` : "") +
+    list.map(e=>{
+      const open = !selecting && openId === e.id;
+      const sel = selected.has(e.id);
+      return `<article class="entry${selecting?" selecting":""}${sel?" is-selected":""}" data-id="${e.id}" ${selecting?`role="checkbox" aria-checked="${sel}" tabindex="0"`:""}>
+        <div class="mark">${selecting?`<span class="check" aria-hidden="true">${sel?"✓":""}</span>`:enso(e.ending)}</div>
+        <div>
+          <h3>${esc(e.what)}${e.savor===5?' <span class="five" title="味わい5">✦</span>':""}</h3>
+          <div class="meta">${fmtDate(dayOf(e))}${e.genre?"　"+esc(e.genre):""}　${esc(motiveLabel(e))}　味わい ${e.savor}/5${e.amount!=null?"　"+yen(e.amount):""}</div>
+          ${e.items&&e.items.length?`<ul class="items-list">${e.items.map(it=>`<li>${esc(it.name||"（名前なし）")}<span>${it.amount!=null?yen(it.amount):""}</span></li>`).join("")}</ul>`:""}
+          ${e.feel&&!selecting?`<button class="fold" data-fold="${e.id}" aria-expanded="${feelOpen.has(e.id)}">そのときの気持ち<span aria-hidden="true">${feelOpen.has(e.id)?"▾":"▸"}</span></button>${feelOpen.has(e.id)?`<p class="feel">${esc(e.feel)}</p>`:""}`:""}
+          ${!selecting&&isPending(e)?`<div class="meta" style="color:var(--kin)">${REVISIT_DAYS}日たちました。今はどう感じる？</div>`:""}
+        </div>
+        ${open?detailHtml(e):""}
+      </article>`;
+    }).join("");
+}
+function detailHtml(e){
+  const d = revisitDraft[e.id] || {};
+  const rev = (e.revisits||[]).map((r,i)=>{
+    if(revEdit && revEdit.id===e.id && revEdit.idx===i){
+      return `<div class="revisit editing-rev"><div class="meta">${fmtDate(r.at)}に書いた気持ちを編集中</div>
+        <div class="chips" data-rev-verdict>${VERDICTS.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${revEdit.verdict===v}">${v}</button>`).join("")}</div>
+        <textarea data-rev-note>${esc(revEdit.note||"")}</textarea>
+        <div class="actions"><button class="ghost" data-rev-cancel>やめる</button><button class="ghost" data-rev-save>保存</button></div>
+      </div>`;
+    }
+    return `<div class="revisit"><div class="meta">${fmtDate(r.at)}に書いた、時間が経ってからの気持ち</div>${r.verdict?`<b>${esc(r.verdict)}</b>`:""}${r.note?`<div>${esc(r.note)}</div>`:""}
+      <div class="rev-actions"><button class="link" data-rev-edit="${i}" data-id="${e.id}">編集</button><button class="${armed===e.id+':rev'+i?"link danger-link":"link"}" data-rev-del="${i}" data-id="${e.id}">${armed===e.id+':rev'+i?"本当に消す":"消す"}</button></div></div>`;
+  }).join("");
+  const form = `<div class="pending">
+      <p><b>時間が経ってからの気持ち</b><br><span class="meta">今はどう感じる？</span></p>
+      <div class="chips" data-verdict-for="${e.id}">${VERDICTS.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${d.verdict===v}">${v}</button>`).join("")}</div>
+      <textarea data-note-for="${e.id}" placeholder="今の気持ちを書く">${esc(d.note||"")}</textarea>
+      <div class="actions"><button class="ghost" data-save-revisit="${e.id}" ${(d.verdict||(d.note||"").trim())?"":"disabled"}>書き残す</button></div>
+    </div>`;
+  return `<div class="detail">
+    <dl>
+      <dt>終わり方</dt><dd>${ENDINGS.find(x=>x.v===e.ending).t.replace("\n","")}</dd>
+    </dl>
+    ${rev}
+    ${form}
+    <div class="actions"><button class="ghost" data-edit="${e.id}">編集する</button><button class="${armed===e.id?"danger":"ghost"}" data-del="${e.id}">${armed===e.id?"本当に消す":"この記録を消す"}</button></div>
+  </div>`;
+}
+$("tab-log").addEventListener("click", async ev=>{
+  const t = ev.target;
+  const ed = t.closest("[data-edit]");
+  if(ed){ startEdit(ed.dataset.edit); return; }
+  const fold = t.closest("[data-fold]");
+  if(fold){
+    const id = fold.dataset.fold;
+    feelOpen.has(id) ? feelOpen.delete(id) : feelOpen.add(id);
+    renderLog(); return;
+  }
+  const act = t.closest("[data-act]");
+  if(act){
+    const a = act.dataset.act;
+    if(a==="select"){ selecting=true; selected.clear(); openId=null; }
+    if(a==="cancel"){ selecting=false; selected.clear(); }
+    if(a==="all"){ if(selected.size===entries.length) selected.clear(); else entries.forEach(e=>selected.add(e.id)); }
+    if(a!=="delsel"){ armed=null; }
+    if(a==="delsel"){
+      if(!selected.size) return;
+      if(armed!=="bulk"){ arm("bulk"); renderLog(); return; }
+      armed=null;
+      const ids=[...selected]; selecting=false; selected.clear();
+      for(const id of ids) await removeEntry(id);
+      toast(ids.length+"件を消しました");
+    }
+    renderLog(); return;
+  }
+  if(selecting){
+    const art = t.closest(".entry"); if(!art) return;
+    const id = art.dataset.id;
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    renderLog(); return;
+  }
+  if(t.dataset.revEdit!==undefined){
+    const e = entries.find(x=>x.id===t.dataset.id); if(!e) return;
+    const i = Number(t.dataset.revEdit), r = e.revisits[i];
+    revEdit = {id:e.id, idx:i, verdict:r.verdict||null, note:r.note||""};
+    renderLog(); return;
+  }
+  if(t.dataset.revDel!==undefined){
+    const e = entries.find(x=>x.id===t.dataset.id); if(!e) return;
+    const i = Number(t.dataset.revDel);
+    const key = e.id+":rev"+i;
+    if(armed!==key){ arm(key); renderLog(); return; }
+    armed = null;
+    revEdit = null;
+    await persist(Object.assign({}, e, {revisits: e.revisits.filter((_,j)=>j!==i)}));
+    toast("消しました"); return;
+  }
+  if(revEdit && t.closest("[data-rev-verdict]") && t.dataset.v){
+    revEdit.verdict = revEdit.verdict===t.dataset.v ? null : t.dataset.v;
+    renderLog(); return;
+  }
+  if(t.dataset.revCancel!==undefined){ revEdit=null; renderLog(); return; }
+  if(t.dataset.revSave!==undefined && revEdit){
+    const e = entries.find(x=>x.id===revEdit.id); if(!e){ revEdit=null; renderLog(); return; }
+    const note = (revEdit.note||"").trim();
+    if(!revEdit.verdict && !note){ toast("気持ちか選択肢のどちらかを入れてください"); return; }
+    const revisits = e.revisits.map((r,j)=> j===revEdit.idx ? Object.assign({}, r, {verdict:revEdit.verdict, note, editedAt:Date.now()}) : r);
+    revEdit = null;
+    await persist(Object.assign({}, e, {revisits}));
+    toast("変更を保存しました"); return;
+  }
+  const vf = t.closest("[data-verdict-for]");
+  if(vf && t.dataset.v){
+    const id = vf.dataset.verdictFor;
+    revisitDraft[id] = Object.assign(revisitDraft[id]||{}, {verdict: t.dataset.v});
+    renderLog(); return;
+  }
+  if(t.dataset.saveRevisit){
+    const id = t.dataset.saveRevisit, d = revisitDraft[id]; if(!d||!(d.verdict||(d.note||"").trim())) return;
+    const e = entries.find(x=>x.id===id); if(!e) return;
+    const next = Object.assign({}, e, {revisits:[...(e.revisits||[]), {at:Date.now(), verdict:d.verdict||null, note:(d.note||"").trim()}]});
+    delete revisitDraft[id];
+    await persist(next); toast("書き残しました"); return;
+  }
+  if(t.dataset.del){
+    const id = t.dataset.del;
+    if(armed!==id){ arm(id); renderLog(); return; }
+    armed=null; openId=null;
+    await removeEntry(id); toast("記録を消しました");
+    return;
+  }
+  if(t.closest(".detail")) return;
+  const art = t.closest(".entry"); if(!art) return;
+  openId = openId === art.dataset.id ? null : art.dataset.id;
+  renderLog();
+});
+$("tab-log").addEventListener("input", ev=>{
+  if(ev.target.dataset.revNote!==undefined && revEdit){ revEdit.note = ev.target.value; return; }
+  const id = ev.target.dataset.noteFor; if(!id) return;
+  const had = !!(revisitDraft[id] && (revisitDraft[id].note||"").trim());
+  revisitDraft[id] = Object.assign(revisitDraft[id]||{}, {note: ev.target.value});
+  const btn = document.querySelector(`[data-save-revisit="${id}"]`);
+  if(btn) btn.disabled = !(revisitDraft[id].verdict || ev.target.value.trim());
+});
+
+/* ---------- ふりかえり ---------- */
+let lookYM = (()=>{ const d=new Date(); return {y:d.getFullYear(), m:d.getMonth()}; })();
+function monthHtml(){
+  const {y,m} = lookYM;
+  const now = new Date();
+  const isCurrent = y===now.getFullYear() && m===now.getMonth();
+  const xs = entries.filter(e=>{ const d=new Date(dayOf(e)); return d.getFullYear()===y && d.getMonth()===m; });
+  const paid = xs.filter(e=>e.amount!=null);
+  const sum = list=>list.reduce((a,e)=>a+(e.amount||0),0);
+  const total = sum(paid);
+  const byEnding = ENDINGS.map(en=>({en, v:sum(paid.filter(e=>e.ending===en.v))}));
+  const five = sum(paid.filter(e=>e.savor===5));
+  const genres = GENRES.map(g=>({g, v:sum(paid.filter(e=>e.genre===g))})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const max = genres.length ? genres[0].v : 1;
+  return `<div class="month">
+    <div class="month-nav">
+      <button class="ghost" data-month="-1" aria-label="前の月">◀</button>
+      <b>${y}年${m+1}月</b>
+      <button class="ghost" data-month="1" aria-label="次の月" ${isCurrent?"disabled":""}>▶</button>
+    </div>
+    <div class="month-total">${yen(total)}</div>
+    <div class="month-sub">${xs.length}件の記録${xs.length!==paid.length?`（金額なし ${xs.length-paid.length}件）`:""}</div>
+    ${paid.length?`
+    <ul class="month-split">
+      ${byEnding.map(b=>`<li>${enso(b.en.v)}<span>${b.en.t.replace("\n","")}</span><b>${yen(b.v)}</b></li>`).join("")}
+      <li><span class="five" aria-hidden="true">✦</span><span>味わい5</span><b>${yen(five)}</b></li>
+    </ul>
+    <div class="bars money">${genres.map(x=>`<div><span>${x.g}</span><i style="width:${x.v/max*100}%"></i><em>${yen(x.v)}</em></div>`).join("")}</div>`:""}
+  </div>`;
+}
+$("tab-look").addEventListener("click", ev=>{
+  const b = ev.target.closest("[data-month]"); if(!b || b.disabled) return;
+  const d = new Date(lookYM.y, lookYM.m + Number(b.dataset.month), 1);
+  lookYM = {y:d.getFullYear(), m:d.getMonth()};
+  renderLook();
+});
+function renderLook(){
+  const el = $("tab-look");
+  if(entries.length < 1){ el.innerHTML = `<div class="empty">${enso("none")}<p>記録がたまると、ここに傾向が出てきます。</p></div>`; return; }
+  const full = entries.filter(e=>e.ending==="full").length;
+  const open = entries.filter(e=>e.ending==="open").length;
+  const regret = entries.filter(e=>e.ending==="regret").length;
+  const fives = entries.filter(e=>e.savor===5).sort((a,b)=>dayOf(b)-dayOf(a));
+  const faded = entries.filter(e=>(e.revisits||[]).some(r=>r.verdict && r.verdict!=="今もよかった"));
+
+  const byMotive = MOTIVES.map(m=>{
+    const xs = entries.filter(e=>e.motive===m);
+    return {m, n:xs.length, avg: xs.length ? xs.reduce((s,e)=>s+e.savor,0)/xs.length : 0};
+  }).filter(x=>x.n);
+  const byGenre = GENRES.map(g=>{
+    const xs = entries.filter(e=>e.genre===g);
+    return {m:g, n:xs.length, avg: xs.length ? xs.reduce((s,e)=>s+e.savor,0)/xs.length : 0};
+  }).filter(x=>x.n).sort((a,b)=>b.avg-a.avg);
+
+  el.innerHTML = monthHtml() + `
+    <h2>これまで全体</h2>
+    <div class="stat-hero">
+      <div>${enso("full")}<p style="margin:0"><b>${full}</b><span>満足して<br>終わった</span></p></div>
+      <div>${enso("open")}<p style="margin:0"><b>${open}</b><span>もっと<br>欲しくなった</span></p></div>
+      <div>${enso("regret")}<p style="margin:0"><b>${regret}</b><span>後悔<br>した</span></p></div>
+    </div>
+
+    <h2>味わい5のもの</h2>
+    <p class="lead">じっくり味わえた、と答えたもの。</p>
+    ${fives.length ? `<ul class="plain five-list">${fives.map(e=>`<li><span class="five">✦</span> ${esc(e.what)}<small>${fmtDate(dayOf(e))}${e.genre?"　"+esc(e.genre):""}　${esc(motiveLabel(e))}${e.amount!=null?"　"+yen(e.amount):""}${e.feel?"<br>"+esc(e.feel):""}</small></li>`).join("")}</ul>` : `<p class="lead">まだありません。</p>`}
+
+    ${byGenre.length ? `<h2>ジャンルごとの味わい</h2>
+    <p class="lead">どのジャンルでよく味わえているか。</p>
+    <div class="bars">${byGenre.map(x=>`<div><span>${x.m}<small> ${x.n}件</small></span><i style="width:${x.avg/5*100}%"></i><em>${x.avg.toFixed(1)}</em></div>`).join("")}</div>` : ""}
+
+    <h2>動機ごとの味わい</h2>
+    <p class="lead">どんな理由で買ったときに、よく味わえているか。</p>
+    <div class="bars">${byMotive.map(x=>`<div><span>${x.m}</span><i style="width:${x.avg/5*100}%"></i><em>${x.avg.toFixed(1)}</em></div>`).join("")}</div>
+
+    ${faded.length ? `<h2>時間がたって色褪せたもの</h2><ul class="plain">${faded.map(e=>{const r=[...e.revisits].reverse().find(x=>x.verdict && x.verdict!=="今もよかった");return `<li>${esc(e.what)}<small>${esc(motiveLabel(e))}　→ ${esc(r.verdict)}</small></li>`}).join("")}</ul>` : ""}
+  `;
+}
+
+/* ---------- 共通 ---------- */
+function renderAll(){
+  renderLog(); renderLook();
+  const n = entries.filter(isPending).length;
+  $("pendingBadge").innerHTML = n ? `<span class="badge">${n}</span>` : "";
+}
+function showTab(k){
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected", String(x.dataset.tab===k)));
+  ["new","log","look"].forEach(t=>$("tab-"+t).hidden = t!==k);
+  if(k==="log") renderLog();
+  window.scrollTo(0,0);
+}
+document.querySelector("nav.tabs").addEventListener("click", ev=>{
+  const b = ev.target.closest("button[data-tab]"); if(!b) return;
+  showTab(b.dataset.tab);
+});
+let toastTimer;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2400); }
+
+buildForm();
+$("bought").value = toDateInput(Date.now()); $("bought").max = toDateInput(Date.now());
+initStore();
+</script>
+</body>
+</html>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style id="pochi-theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
+--bg:#cfe3c4!important;--surface:#e0efd8!important;--paper:#e0efd8!important;--ink:#1d2b1f!important;--muted:#47604a!important;--sub:#47604a!important;--line:#7f9a7c!important;--done:#6d856d!important;
+--accent:#1d2b1f!important;--accent-ink:#cfe3c4!important;--ing-bg:#b7d2ac!important;--ing-fg:#1d2b1f!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#1d2b1f!important;--want-soft:#b7d2ac!important;--on-want:#cfe3c4!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#1d2b1f!important;--ai-soft:#b7d2ac!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotGothic16,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#cfe3c4!important;color:#1d2b1f!important}
+button{border-width:2px!important}
+input,textarea,select{border:2px solid #1d2b1f!important;background-color:#f1f8ec!important;color:#1d2b1f!important}
+input[type=checkbox]{border:0!important;accent-color:#1d2b1f}
+</style>
+</body></html>
