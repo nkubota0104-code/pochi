@@ -86,7 +86,7 @@ let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOsc
 let screen='home',cur=0;
 const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','一日一マス','カレンダー','外部アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','ichimasu','cal','ext','settings'];
 const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import'],['pochi_dataを開く','github'],['pochiを開く','pochi']];let sub=0;
-const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude','https://claude.ai/new'],['Map','map.html']];let es=0;
+const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude',new URL('go.html',location.href).href],['Map','map.html']];let es=0;
 let game=null;
 const digits='0123456789';
 function openExt(i){es=i;if(exts[i][0]==='認証アプリ')return launch();startGame(Math.random()<.5?'memo':'timing')}
