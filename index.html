@@ -86,11 +86,11 @@ let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOsc
 let screen='home',cur=0;
 const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','一日一マス','カレンダー','外部アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','ichimasu','cal','ext','settings'];
 const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import'],['pochi_dataを開く','github'],['pochiを開く','pochi']];let sub=0;
-const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude','claude://'],['認証アプリ','googleauthenticator://'],['Safari','x-safari-https://www.google.com/'],['地図','https://www.google.com/maps'],['LINE','line://']];let es=0;
+const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude','https://claude.ai/new'],['Map','map.html']];let es=0;
 let game=null;
 const digits='0123456789';
 function openExt(i){es=i;if(exts[i][0]==='認証アプリ')return launch();startGame(Math.random()<.5?'memo':'timing')}
-function launch(){game=null;screen='clear';render();if(!exts[es][1].startsWith('http'))location.href=exts[es][1]}
+function launch(){game=null;if(exts[es][1]==='map.html'){screen='ext';render();$('frame').src='map.html';$('appname').textContent='Map';$('app').hidden=false;return}screen='clear';render();if(!exts[es][1].startsWith('http'))location.href=exts[es][1]}
 function startGame(type,msg=''){
  const g=game=type==='memo'?{type,msg,num:String(10000+Math.floor(Math.random()*90000)),input:'',hide:false}:{type,msg,pos:0,dir:1,hit:0};
  screen='game';render();
@@ -116,7 +116,7 @@ function soft(l,m,r){$('sl').textContent=l;$('sm').textContent=m;$('sr').textCon
 function el(t,c){const e=document.createElement('div');e.textContent=t;if(c)e.className=c;return e}
 let dump=null;
 function readRyori(){return new Promise((ok,ng)=>{const o=indexedDB.open('pochi-ryori',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=ng;o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>{ok(q.result||[]);o.result.close()};q.onerror=ng}})}
-async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ichimasu:l('ichimasu2027'),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
+async function prepare(){dump=null;try{const l=k=>JSON.parse(localStorage.getItem(k)||'null');dump=JSON.stringify({app:'pochi',exportedAt:new Date().toISOString(),ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ichimasu:l('ichimasu2027'),todo:l('pochi.todo'),ryori:await readRyori()});exportMsg('[決定]で書き出します')}catch(e){exportMsg('読み出せませんでした')}}
 function exportMsg(m){if(screen!=='export')return;body.textContent=m;soft('コピー','書き出し','戻る')}
 function exportKey(k){
  if(k==='R1')return show('settings');if(!dump)return;
@@ -128,7 +128,7 @@ function exportKey(k){
 function cfg(){try{return JSON.parse(localStorage.getItem('pochi.sync'))}catch(e){return null}}
 function note(m){$('s-msg').textContent=m;try{localStorage.setItem('pochi.sync.status',m)}catch(e){}}
 function openSync(){const c=cfg();$('s-repo').value=c?.repo||'';$('s-token').value='';$('s-token').placeholder=c?'登録済み（変えるときだけ入力）':'github_pat_…';$('s-msg').textContent=localStorage.getItem('pochi.sync.status')||'';$('sync').hidden=false}
-async function collect(){const l=k=>JSON.parse(localStorage.getItem(k)||'null');return{ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ichimasu:l('ichimasu2027'),ryori:(await readRyori()).map(({imageId,...r})=>r)}}
+async function collect(){const l=k=>JSON.parse(localStorage.getItem(k)||'null');return{ashita:l('ashita-memo:v1'),hoshii:l('hoshii-yaritai-v1'),rouhi:l('rouhi-entries-v1'),kansou:Object.values(l('kansou-memo-v1')||{}),ichimasu:l('ichimasu2027'),todo:l('pochi.todo'),ryori:(await readRyori()).map(({imageId,...r})=>r)}}
 let syncing=false,again=false;
 async function sync(force){
  const c=cfg();if(!c)return;if(syncing){again=true;return}syncing=true;
@@ -231,6 +231,7 @@ function petCanvas(){
 function render(){
  body.textContent='';body.classList.toggle('home',screen==='home');body.classList.toggle('menu',screen==='menu'||screen==='settings'||screen==='ext');
  if(screen==='home'){const d=new Date(),big=el('','bigclock');big.id='bigclock';body.append(el((d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')','bigdate'),big,el(wxToday(),'bigwx'),petCanvas());clockBig();soft('メニュー','','週間天気');loadWx()}
+ if(screen==='todo'){todoDraw(body);soft('入力','完了','戻る')}
  if(screen==='week'){weekDraw(body);soft('','現在地','戻る');loadWx()}
  if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)%10+'. '+m,i===cur?'sel':'')));body.querySelector('.sel')?.scrollIntoView({block:'nearest'});soft('','選択','戻る')}
  if(screen==='ext'){exts.forEach((m,i)=>body.append(el((i+1)+'. '+m[0],i===es?'sel':'')));soft('','開く','戻る')}
@@ -252,19 +253,37 @@ async function importData(text){
  const k=get('kansou-memo-v1',{});merge(Object.values(k),d.kansou).forEach(it=>k[it.id]=it);set('kansou-memo-v1',k);
  const m=get('ichimasu2027',{goals:{},notes:{}});for(const g of Object.values(d.ichimasu?.goals||{})){const o=m.goals[g.id];if(!o){m.goals[g.id]=g;n++}else o.log={...g.log,...o.log}}
  m.notes={...d.ichimasu?.notes,...m.notes};set('ichimasu2027',m);
+ set('pochi.todo',merge(get('pochi.todo',[]),d.todo));
  await writeItems(merge(await readItems(),d.ryori));
  return n}
 $('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const n=await importData(await f.text());importMsg='\n'+n+'件を\n読み込みました';if(typeof sync==='function')sync()}catch(x){importMsg='\n読み込めませんでした\n[決定]で選び直す'}
  if(screen==='import')render()};
+let ts=0,draft='';
+const tget=()=>{try{return JSON.parse(localStorage.getItem('pochi.todo'))||[]}catch(e){return[]}};
+const tset=l=>{try{localStorage.setItem('pochi.todo',JSON.stringify(l))}catch(e){}};
+function tflip(i){const l=tget();if(!l[i])return;l[i].done=!l[i].done;ts=i;tset(l);render()}
+function todoDraw(body){const l=tget();ts=Math.max(0,Math.min(ts,l.length-1));
+ const f=document.createElement('form'),q=document.createElement('input'),b=document.createElement('button');
+ f.style.cssText='display:flex;gap:4px;margin:4px 0';q.id='tq';q.value=draft;q.placeholder='やること';q.setAttribute('aria-label','やること');q.autocomplete='off';q.oninput=()=>draft=q.value;
+ q.style.cssText='flex:1;min-width:0;font:inherit;font-size:18px;padding:4px';b.textContent='追加';b.style.cssText='font:inherit;font-size:18px;background:#ff4fc3;color:#17191b;border:2px solid #17191b';
+ f.onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;const a=tget();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,done:false});tset(a);draft='';ts=a.length-1;q.blur();render()};
+ f.append(q,b);body.append(f);
+ if(!l.length)body.append(el('ToDoはまだありません',''));
+ l.forEach((x,i)=>{const r=el('',i===ts?'sel':''),t=document.createElement('span'),d=document.createElement('button');r.style.cssText='display:flex;gap:6px;align-items:center;padding:6px 4px;font-size:20px';
+  t.textContent=(x.done?'☑ ':'□ ')+x.text;t.style.cssText='flex:1;min-width:0'+(x.done?';text-decoration:line-through;opacity:.6':'');
+  d.textContent='✕';d.setAttribute('aria-label',x.text+' を削除');d.style.cssText='font:inherit;background:none;border:0;color:inherit;padding:0 8px';
+  d.onclick=e=>{e.stopPropagation();const a=tget();a.splice(i,1);tset(a);render();if(typeof sync==='function')sync()};
+  r.onclick=()=>tflip(i);r.append(t,d);body.append(r)})}
 function press(k){
  beep(k>='0'&&k<='9'?700+40*k:900);
- if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}else if(k==='R1'||k==='right')show('week');return}
+ if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}else if(k==='R1'||k==='right')show('week');else if(k==='up')show('todo');return}
+ if(screen==='todo'){const n=tget().length;if(k==='L1'){$('tq').focus();return}if(k==='R1'||k==='left')return show('home');if(k==='ok')return tflip(ts);if(n&&k==='up')ts=(ts+n-1)%n;else if(n&&k==='down')ts=(ts+1)%n;return render()}
  if(screen==='week'){if(k==='ok')locate();else if(k==='R1'||k==='left')show('home');return}
  if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='0'&&menu.length>9)return pick(9);else if(k==='R1')return show('home');return render()}
  if(screen==='game')return gameKey(k);
  if(screen==='clear'){if(k==='R1')show('ext');else if(k==='ok'){const u=exts[es][1];if(u.startsWith('http'))window.open(u,'_blank','noopener');else location.href=u}return}
- if(screen==='ext'){if(k==='up')es=(es+exts.length-1)%exts.length;else if(k==='down')es=(es+1)%exts.length;else if(k==='ok')return openExt(es);else if('1234567'.includes(k)&&k.length===1)return openExt(k-1);else if(k==='R1')return show('menu');return render()}
+ if(screen==='ext'){if(k==='up')es=(es+exts.length-1)%exts.length;else if(k==='down')es=(es+1)%exts.length;else if(k==='ok')return openExt(es);else if('1234'.includes(k)&&k.length===1)return openExt(k-1);else if(k==='R1')return show('menu');return render()}
  if(screen==='settings'){if(k==='up')sub=(sub+conf.length-1)%conf.length;else if(k==='down')sub=(sub+1)%conf.length;else if(k==='ok')return pickConf(sub);else if('12345'.includes(k)&&k.length===1)return pickConf(k-1);else if(k==='R1')return show('menu');return render()}
  if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('settings');return}
  if(screen==='export')return exportKey(k);}
