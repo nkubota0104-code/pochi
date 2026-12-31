@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ぽちケー">
@@ -248,3 +248,5 @@ const tick=()=>{clockBig();const d=new Date();$('clock').textContent=d.getHours(
 tick();setInterval(tick,5000);render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
+<style id="pochi-nozoom">*,*::before,*::after{touch-action:manipulation}input,textarea,select{font-size:max(16px,1em)!important}</style>
+<script>for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});</script>

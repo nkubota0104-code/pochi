@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>感想メモ</title>
 <style>
 :root{
@@ -432,3 +432,5 @@ button[aria-selected="true"],button[aria-pressed="true"],button[aria-checked="tr
 .rate button{background:none!important;border:0!important;color:#b9bdc0!important}
 .rate button.on{color:#e0259a!important}
 </style>
+<style id="pochi-nozoom">*,*::before,*::after{touch-action:manipulation}input,textarea,select{font-size:max(16px,1em)!important}</style>
+<script>for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});</script>
