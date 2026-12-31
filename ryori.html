@@ -248,7 +248,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-h
   var SEA_WORDS = ['醤油', 'しょうゆ', 'みりん', '砂糖', '塩', 'こしょう', '胡椒', '黒こしょう', '味噌', 'みそ', '酒', '料理酒', '酢', 'だし', '出汁', '顆粒だし', 'めんつゆ', '油', 'サラダ油', 'ごま油', 'オリーブオイル', 'コンソメ', '鶏がらスープの素', 'ケチャップ', 'トマトケチャップ', 'マヨネーズ', 'ソース', 'ウスターソース', '片栗粉', '小麦粉', 'バター', 'ごま', '七味', '一味', 'カレー粉', 'カレールウ', 'ラー油', '豆板醤', 'コチュジャン', 'オイスターソース', '焼肉のたれ', 'ポン酢', '白だし', 'はちみつ', '蜂蜜'];
   var S = {
     items: [], ready: false, local: false,
-    q: '', sel: new Set(), mode: 'all', kind: 'ing', againOnly: false,
+    q: '', sel: new Set(), mode: 'all', kind: '', againOnly: false,
     open: null, editing: null, confirmDel: null,
     tagging: new Set(), tagErr: new Map(), sampleOk: false, photoOk: false
   };
@@ -644,14 +644,15 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-h
       KINDS.map(function (k) {
         return h('button', {
           type: 'button', class: 'kind', 'aria-pressed': String(S.kind === k.key),
-          onclick: function () { S.kind = k.key; renderTagbar(); }
-        }, k.label + ' ' + counts[k.key].length);
+          'aria-expanded': String(S.kind === k.key),
+          onclick: function () { S.kind = S.kind === k.key ? '' : k.key; renderTagbar(); }
+        }, k.label + ' ' + counts[k.key].length + (S.kind === k.key ? ' ▲' : ' ▼'));
       }));
-    var cloud = h('div', { class: 'cloud' },
+    var cloud = !S.kind ? '' : h('div', { class: 'cloud', style: 'max-height:40vh;overflow-y:auto' },
       counts[S.kind].length ? counts[S.kind].map(function (e) {
         return h('button', {
           type: 'button', class: 'tag' + kindOfClass(S.kind), 'aria-pressed': String(S.sel.has(e[0])),
-          onclick: function () { toggleSel(e[0]); }
+          onclick: function () { S.kind = ''; toggleSel(e[0]); }
         }, e[0], h('span', { class: 'n', text: String(e[1]) }));
       }) : h('span', { class: 'muted', text: 'この種類のタグはまだありません。' }));
     wrap.append(kinds, cloud);

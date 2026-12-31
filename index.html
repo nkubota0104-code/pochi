@@ -44,6 +44,7 @@ button small{display:block;font-size:10px}
 #body.home{display:flex;flex-direction:column}
 #body.home canvas{flex:1;min-height:0;object-fit:contain;object-position:bottom}
 #body.menu{font-size:clamp(19px,3.1dvh,27px);line-height:1.25;white-space:nowrap}
+.bigwx{text-align:center;font-size:17px;margin-top:2px;white-space:nowrap}
 .bigdate{text-align:center;font-size:28px;margin-top:4px;line-height:1.2}
 .bigclock{text-align:center;font-size:clamp(56px,min(23vw,11dvh),96px);line-height:1}
 #cal h3{font-size:15px;font-weight:400;border-bottom:2px solid;margin-top:6px}
@@ -177,6 +178,30 @@ $('c-add').onclick=async()=>{const title=$('c-title').value.trim(),date=$('c-dat
 $('c-reload').onclick=()=>{$('cal').scrollTop=0;calCall({action:'list'})};
 $('c-off').onclick=()=>{localStorage.removeItem('pochi.cal');localStorage.removeItem('pochi.cal.cache');$('c-list').textContent='';$('c-url').value='';$('c-key').placeholder='';calMsg('接続を消しました')};
 $('c-close').onclick=()=>{$('cal').hidden=true};
+/* 天気（Open-Meteo） */
+const stored=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let wx=stored('pochi.wx'),wxBusy=false,wxErr='',wxTried=0;
+const sky=c=>c===0?'快晴':c<=2?'晴れ':c===3?'くもり':c<=48?'霧':c<=57?'霧雨':c<=67?'雨':c<=77?'雪':c<=82?'にわか雨':c<=86?'にわか雪':'雷雨';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function loadWx(force){
+ if(wxBusy||(!force&&(Date.now()-wxTried<60000||(wx&&Date.now()-wx.t<3600000))))return;
+ wxBusy=true;wxTried=Date.now();
+ try{const at=stored('pochi.loc')||{lat:35.7,lon:139.7,name:'東京'};
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+at.lat+'&longitude='+at.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7');
+  if(!r.ok)throw 0;const j=await r.json();wx={t:Date.now(),name:at.name,d:j.daily};localStorage.setItem('pochi.wx',JSON.stringify(wx));wxErr=''}
+ catch(e){wxErr='天気を取得できません'}
+ wxBusy=false;if(screen==='home'||screen==='week')render()}
+function wxDay(i){const d=wx.d,n=v=>v==null?'-':Math.round(v);return{sky:sky(d.weather_code[i]),hi:n(d.temperature_2m_max[i]),lo:n(d.temperature_2m_min[i]),rain:n(d.precipitation_probability_max[i])}}
+function wxToday(){const i=wx?wx.d.time.indexOf(ymd(new Date())):-1;if(i<0)return wxErr||'天気を読み込み中…';const w=wxDay(i);return wx.name+' '+w.sky+' '+w.hi+'°/'+w.lo+'° ☂'+w.rain+'%'}
+function locate(){wxErr='現在地を確認中…';render();
+ const no=()=>{wxErr='現在地を使えません';render()};if(!navigator.geolocation)return no();
+ navigator.geolocation.getCurrentPosition(p=>{localStorage.setItem('pochi.loc',JSON.stringify({lat:+p.coords.latitude.toFixed(1),lon:+p.coords.longitude.toFixed(1),name:'現在地'}));wxErr='';wx=null;loadWx(true)},no,{timeout:10000})}
+function weekDraw(body){
+ const add=(t,size)=>{const e=el(t,'');e.style.cssText='margin:5px 2px;white-space:nowrap;font-size:'+size+'px';body.append(e)};
+ add((wx?wx.name:'')+'の週間天気',19);
+ if(wx)wx.d.time.forEach((t,i)=>{if(t<ymd(new Date()))return;const d=new Date(t+'T00:00'),w=wxDay(i);add((d.getMonth()+1)+'/'+d.getDate()+'('+'日月火水木金土'[d.getDay()]+') '+w.sky+' '+w.hi+'/'+w.lo+'° '+w.rain+'%',17)});
+ if(wxErr||!wx)add(wxErr||'読み込み中…',15);
+ add('気温は最高/最低、%は降水確率',13);add('Weather data by Open-Meteo.com',12)}
 function show(s){screen=s;render();if(s==='export'){exportMsg('準備中…');prepare()}}
 
 let petJump=0;
@@ -205,7 +230,8 @@ function petCanvas(){
  return c}
 function render(){
  body.textContent='';body.classList.toggle('home',screen==='home');body.classList.toggle('menu',screen==='menu'||screen==='settings'||screen==='ext');
- if(screen==='home'){const d=new Date(),big=el('','bigclock');big.id='bigclock';body.append(el((d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')','bigdate'),big,petCanvas());clockBig();soft('メニュー','','')}
+ if(screen==='home'){const d=new Date(),big=el('','bigclock');big.id='bigclock';body.append(el((d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')','bigdate'),big,el(wxToday(),'bigwx'),petCanvas());clockBig();soft('メニュー','','週間天気');loadWx()}
+ if(screen==='week'){weekDraw(body);soft('','現在地','戻る');loadWx()}
  if(screen==='menu'){menu.forEach((m,i)=>body.append(el((i+1)%10+'. '+m,i===cur?'sel':'')));body.querySelector('.sel')?.scrollIntoView({block:'nearest'});soft('','選択','戻る')}
  if(screen==='ext'){exts.forEach((m,i)=>body.append(el((i+1)+'. '+m[0],i===es?'sel':'')));soft('','開く','戻る')}
  if(screen==='game')gameDraw(body);
@@ -233,7 +259,8 @@ $('kiroku').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
  if(screen==='import')render()};
 function press(k){
  beep(k>='0'&&k<='9'?700+40*k:900);
- if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}return}
+ if(screen==='home'){if(k==='L1'||k==='ok'){cur=0;show('menu')}else if(k==='R1'||k==='right')show('week');return}
+ if(screen==='week'){if(k==='ok')locate();else if(k==='R1'||k==='left')show('home');return}
  if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='0'&&menu.length>9)return pick(9);else if(k==='R1')return show('home');return render()}
  if(screen==='game')return gameKey(k);
  if(screen==='clear'){if(k==='R1')show('ext');else if(k==='ok')location.href=exts[es][1];return}
