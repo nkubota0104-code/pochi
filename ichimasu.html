@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一日一マス 2027</title>
+<meta name="claude:search" content="2027年の目標を毎日少しずつ記録するアプリ。習慣、企画、数字の目標、抱負を登録し、記録した日は一年分のマス目が埋まる。ハビットトラッカー。">
+<style>
+:root{--bg:#f4f5f0;--card:#fff;--ink:#1f2a24;--sub:#66736b;--line:#d9ded6;--acc:#1f7a5a;--on:#fff;--empty:#e4e8e1}
+@media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1e2420;--ink:#eaf0ea;--sub:#9aa89f;--line:#333c35;--acc:#5cc79c;--on:#0e1a14;--empty:#29302b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0}
+.sub{color:var(--sub);font-size:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+button:disabled{opacity:.4}.row>button{flex:none;white-space:nowrap}.row>button.grow{flex:1}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0}nav button[aria-current=true]{background:var(--acc);color:var(--on);font-weight:700}
+.year{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:1px;margin-top:8px}
+.year i{aspect-ratio:1;background:var(--empty);border-radius:1px}
+.bar{height:8px;background:var(--empty);border-radius:4px;overflow:hidden;margin:6px 0}.bar b{display:block;height:100%;background:var(--acc)}
+label{display:block;margin-top:8px;font-size:12px;color:var(--sub)}
+</style></head><body>
+<main>
+<div class="row"><div class="grow"><h1>一日一マス 2027</h1><div class="sub" id="status">読み込み中…</div></div></div>
+<div id="view"></div>
+</main>
+<nav id="nav"><button data-t="today">今日</button><button data-t="goals">目標</button><button data-t="review">ふりかえり</button></nav>
+<script>
+const KINDS={habit:'習慣',project:'企画',number:'数字',wish:'抱負'};
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
+const practice=()=>new Date().getFullYear()<2027;
+const counts=k=>practice()||k.startsWith('2027');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let goals={},notes={},tab='today',day=key(new Date()),editing=null,asking=null,store=null,ready=false;
+
+const days=g=>Object.keys(g.log||{}).filter(k=>counts(k)&&g.log[k]);
+const total=g=>days(g).reduce((s,k)=>s+Number(g.log[k]||0),0);
+const list=()=>Object.values(goals).sort((a,b)=>a.created-b.created);
+const $=id=>document.getElementById(id);
+
+function yearGrid(){
+  const hit={};list().forEach(g=>days(g).forEach(k=>hit[k]=(hit[k]||0)+1));
+  const n=list().length||1;let h='';
+  const first=new Date(2027,0,1);
+  for(let i=0;i<first.getDay();i++)h+='<i style="visibility:hidden"></i>';
+  for(let d=first;d.getFullYear()===2027;d=new Date(2027,d.getMonth(),d.getDate()+1)){
+    const c=hit[key(d)];
+    h+=`<i title="${d.getMonth()+1}/${d.getDate()}" ${c?`style="background:var(--acc);opacity:${.35+.65*Math.min(1,c/n)}"`:''}></i>`;
+  }
+  const filled=Object.keys(hit).filter(k=>k.startsWith('2027')).length;
+  return `<div class="card"><h2>2027年の盤面　${filled} / 365マス</h2><div class="year">${h}</div></div>`;
+}
+
+function todayCard(g){
+  const v=(g.log||{})[day];let act='',info=`積み上げ ${days(g).length}日`;
+  if(g.kind==='number'){
+    const t=total(g),p=Math.min(100,t/g.target*100);
+    info=`${+t.toFixed(2)} / ${g.target}${esc(g.unit)}`;
+    act=`<div class="bar"><b style="width:${p}%"></b></div><div class="row"><input id="n-${g.id}" type="number" inputmode="decimal" step="any" min="0" placeholder="この日の分" value="${v??''}"><button class="p" data-a="num" data-id="${g.id}">記録</button></div>`;
+  }else{
+    let step='';
+    if(g.kind==='project'){
+      const s=g.steps||[],done=s.filter(x=>x.done).length,i=s.findIndex(x=>!x.done);
+      info+=`・手順 ${done}/${s.length}`;
+      if(i>=0)step=`<div class="row" style="margin-top:6px"><span class="grow">次の一歩：${esc(s[i].t)}</span><button data-a="step" data-id="${g.id}" data-i="${i}">完了</button></div>`;
+    }
+    const word={habit:'やった',project:'進めた',wish:'近づけた'}[g.kind];
+    act=step+`<button class="${v?'p':''}" style="width:100%;margin-top:8px" data-a="tap" data-id="${g.id}" aria-pressed="${!!v}">${v?'✓ '+word:word}</button>`;
+  }
+  return `<div class="card"><div class="row"><h2 class="grow">${esc(g.name)}</h2><span class="sub">${KINDS[g.kind]}</span></div><div class="sub">${info}</div>${act}</div>`;
+}
+
+function views(){
+  const gs=list();
+  if(tab==='today'){
+    const d=parse(day),isNow=day===key(new Date());
+    return `<div class="row card"><button data-a="move" data-n="-1" aria-label="前の日">‹</button><div class="grow" style="text-align:center"><b>${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）</b>${isNow?' 今日':''}</div><button data-a="move" data-n="1" aria-label="次の日" ${isNow?'disabled':''}>›</button></div>`+
+    (gs.length?gs.map(todayCard).join(''):`<div class="card">まず目標を1つ置きましょう。<br><button class="p" data-a="go" style="margin-top:8px">目標をつくる</button></div>`)+yearGrid();
+  }
+  if(tab==='goals'){
+    const g=goals[editing]||{kind:'habit'};
+    return gs.map(x=>`<div class="card row"><div class="grow"><h2>${esc(x.name)}</h2><div class="sub">${KINDS[x.kind]}</div></div><button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">${asking===x.id?'本当に削除':'削除'}</button></div>`).join('')+
+    `<form class="card" id="form"><h2>${editing?'目標を編集':'目標を追加'}</h2>
+    <label for="f-name">目標</label><input id="f-name" required maxlength="80" value="${esc(g.name)}" placeholder="例：ジムに行く">
+    <label for="f-kind">種類</label><select id="f-kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${k===g.kind?'selected':''}>${v}</option>`).join('')}</select>
+    <div id="f-num"><label for="f-target">一年の目標値</label><input id="f-target" type="number" min="0.01" step="any" value="${g.target??''}"><label for="f-unit">単位</label><input id="f-unit" maxlength="8" value="${esc(g.unit)}" placeholder="冊、回、km"></div>
+    <div id="f-pro"><label for="f-steps">手順（1行に1つ、小さめに）</label><textarea id="f-steps" rows="4">${esc((g.steps||[]).map(s=>s.t).join('\n'))}</textarea></div>
+    <div class="row" style="margin-top:10px"><button class="p grow">${editing?'保存':'追加'}</button>${editing?'<button type="button" data-a="cancel">やめる</button>':''}</div></form>`;
+  }
+  const m=day.slice(0,7),[y,mo]=m.split('-').map(Number),len=new Date(y,mo,0).getDate();
+  return `<div class="row card"><button data-a="month" data-n="-1" aria-label="前の月">‹</button><b class="grow" style="text-align:center">${y}年${mo}月</b><button data-a="month" data-n="1" aria-label="次の月" ${m>=key(new Date()).slice(0,7)?'disabled':''}>›</button></div>`+
+  gs.map(g=>{const k=Object.keys(g.log||{}).filter(k=>k.startsWith(m)&&g.log[k]);
+    const sum=g.kind==='number'?`・計 ${+k.reduce((s,x)=>s+Number(g.log[x]),0).toFixed(2)}${esc(g.unit)}`:'';
+    return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${k.length} / ${len}日${sum}</div><div class="bar"><b style="width:${k.length/len*100}%"></b></div></div>`}).join('')+
+  `<div class="card"><label for="memo" style="margin:0">この月のひとこと（続いた理由、止まった理由、来月の調整）</label><textarea id="memo" rows="4" data-m="${m}">${esc(notes[m])}</textarea><button data-a="memo" style="margin-top:8px">保存</button></div>`+yearGrid();
+}
+
+function kindFields(){if(!$('f-kind'))return;const k=$('f-kind').value;$('f-num').hidden=k!=='number';$('f-pro').hidden=k!=='project';$('f-target').required=k==='number'}
+function render(){
+  if(!ready)return;
+  $('view').innerHTML=views();kindFields();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===tab));
+}
+function status(t){$('status').textContent=t}
+
+async function save(kind,id,data){
+  try{await store.save(kind,id,data)}catch(e){status('保存できませんでした。通信を確認して、もう一度押してください。')}
+}
+const put=g=>{goals[g.id]=g;render();save('goals',g.id,g)};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!ready)return;
+  if(b.dataset.t){tab=b.dataset.t;editing=asking=null;day=key(new Date());render();scrollTo(0,0);return}
+  const a=b.dataset.a;if(!a)return;
+  const g=goals[b.dataset.id];
+  if(a==='go'){tab='goals';render()}
+  if(a==='move'){const d=parse(day);d.setDate(d.getDate()+ +b.dataset.n);day=key(d);render()}
+  if(a==='month'){const d=parse(day.slice(0,7));d.setMonth(d.getMonth()+ +b.dataset.n);const k=key(d),now=key(new Date());day=k>now?now:k;render()}
+  if(a==='tap'){const log={...g.log};if(log[day])delete log[day];else log[day]=1;put({...g,log})}
+  if(a==='num'){const v=parseFloat($('n-'+g.id).value),log={...g.log};if(v>0)log[day]=v;else delete log[day];put({...g,log})}
+  if(a==='step'){const steps=g.steps.map((s,i)=>i==b.dataset.i?{...s,done:true}:s);put({...g,steps,log:{...g.log,[day]:1}})}
+  if(a==='edit'){editing=g.id;asking=null;render();$('form').scrollIntoView()}
+  if(a==='cancel'){editing=null;render()}
+  if(a==='del'){if(asking!==g.id){asking=g.id;render()}else{delete goals[g.id];asking=null;if(editing===g.id)editing=null;render();save('goals',g.id,null)}}
+  if(a==='memo'){const t=$('memo'),m=t.dataset.m;notes[m]=t.value;b.textContent='保存しました';save('notes',m,{text:t.value})}
+});
+document.addEventListener('change',e=>{if(e.target.id==='f-kind')kindFields()});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('f-name').value.trim();if(!name)return;
+  const old=goals[editing]||{id:'g'+Date.now().toString(36),created:Date.now(),log:{}};
+  const steps=$('f-steps').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,done:!!(old.steps||[]).find(s=>s.t===t&&s.done)}));
+  const g={...old,name,kind:$('f-kind').value,target:parseFloat($('f-target').value)||null,unit:$('f-unit').value.trim(),steps};
+  editing=null;tab='today';put(g);scrollTo(0,0);
+});
+
+function localStore(){
+  const K='ichimasu2027';let d={goals:{},notes:{}};
+  try{d=JSON.parse(localStorage.getItem(K))||d}catch(e){}
+  goals=d.goals;Object.entries(d.notes).forEach(([m,v])=>notes[m]=v.text);
+  return{async save(kind,id,data){if(data)d[kind][id]=data;else delete d[kind][id];localStorage.setItem(K,JSON.stringify(d))}};
+}
+const base=()=>practice()?'いまは練習期間。1月1日から本番の盤面になります':'今日の一マスを埋めよう';
+async function start(){
+  let db=null,uid=null;
+  try{if(window.claude){const u=await claude.use('user');db=await claude.use('db');if(u)uid=await u.id()}}catch(e){}
+  if(db&&uid){
+    const col=k=>db.collection('data/users/'+uid+(k==='goals'?'':'/lists/notes'));
+    store={save:(k,id,data)=>data?col(k).doc(id).set(data):col(k).doc(id).delete()};
+    const slow=setTimeout(()=>status('読み込みに時間がかかっています。開き直してください。'),10000);
+    let got=false;
+    col('goals').onSnapshot(s=>{
+      if(!s.docs.length&&s.metadata?.fromCache&&!got)return;
+      got=true;clearTimeout(slow);
+      goals={};s.docs.forEach(x=>goals[x.id]=JSON.parse(JSON.stringify(x.data())));
+      const first=!ready;ready=true;if(first)status(base());
+      if(first||tab==='today')render();
+    },()=>{clearTimeout(slow);status('読み込めませんでした。開き直してください。')});
+    col('notes').onSnapshot(s=>{s.docs.forEach(x=>notes[x.id]=x.data().text);if(ready&&tab==='review'&&document.activeElement?.id!=='memo')render()},()=>{});
+  }else{
+    store=localStore();ready=true;status(base()+'（この端末だけに保存）');render();
+  }
+}
+start();
+</script></body></html>
+<style id="pochi-theme">
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light!important;
+--bg:#d9dbdd!important;--surface:#eceeef!important;--paper:#eceeef!important;--ink:#17191b!important;--muted:#4a4e52!important;--sub:#4a4e52!important;--line:#8a8e92!important;--done:#74787c!important;
+--accent:#17191b!important;--accent-ink:#d9dbdd!important;--ing-bg:#c4c7ca!important;--ing-fg:#17191b!important;--warn:#8c2f1f!important;--danger:#8c2f1f!important;--regret:#8c2f1f!important;
+--want:#17191b!important;--want-soft:#c4c7ca!important;--on-want:#d9dbdd!important;--do:#8a3f33!important;--do-soft:#f3d3c9!important;--on-do:#fff6f0!important;
+--ai:#17191b!important;--ai-soft:#c4c7ca!important;--kin:#8a3f33!important;--kin-soft:#f3d3c9!important}
+*,*::before,*::after{font-family:DotEn,DotJa,"Hiragino Kaku Gothic ProN",monospace!important;font-weight:400!important;border-radius:3px!important;letter-spacing:0!important}
+body{background:#d9dbdd!important;color:#17191b!important}
+button{border-width:2px!important}
+input,textarea,select{border:2px solid #17191b!important;background-color:#f7f8f8!important;color:#17191b!important}
+input[type=checkbox]{border:0!important;accent-color:#17191b}
+button,label.btn{background:#ff4fc3!important;color:#17191b!important;border-color:#17191b!important}
+button *:not(.badge){color:inherit!important}
+button .badge{background:#17191b!important;color:#f7f8f8!important}
+button[aria-selected="true"],button[aria-pressed="true"],button[aria-checked="true"]{background:#17191b!important;color:#ff4fc3!important}
+</style>
+</body></html><style>
+:root{--card:#eceeef!important;--acc:#17191b!important;--on:#d9dbdd!important;--empty:#c4c7ca!important}
+nav{background:#d9dbdd!important}
+nav button[aria-current=true]{background:#17191b!important;color:#ff4fc3!important}
+.year i[style*="opacity"]{background:#e0259a!important}
+</style>
