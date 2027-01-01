@@ -31,6 +31,7 @@ label{display:block;margin-top:8px;font-size:12px;color:var(--sub)}
 <nav id="nav"><button data-t="today">今日</button><button data-t="goals">目標</button><button data-t="review">ふりかえり</button></nav>
 <script>
 const KINDS={habit:'習慣',project:'企画',number:'数字',wish:'抱負'};
+let kind='habit';
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
@@ -67,11 +68,11 @@ function todayCard(g){
     let step='';
     if(g.kind==='project'){
       const s=g.steps||[],done=s.filter(x=>x.done).length,i=s.findIndex(x=>!x.done);
-      info+=`・手順 ${done}/${s.length}`;
+      const a=g.achieved&&parse(g.achieved);info=(a?`1　できた（${a.getMonth()+1}/${a.getDate()}）`:'0　まだ')+(s.length?`・手順 ${done}/${s.length}`:'');
       if(i>=0)step=`<div class="row" style="margin-top:6px"><span class="grow">次の一歩：${esc(s[i].t)}</span><button data-a="step" data-id="${g.id}" data-i="${i}">完了</button></div>`;
     }
     const word={habit:'やった',project:'進めた',wish:'近づけた'}[g.kind];
-    act=step+`<button class="${v?'p':''}" style="width:100%;margin-top:8px" data-a="tap" data-id="${g.id}" aria-pressed="${!!v}">${v?'✓ '+word:word}</button>`;
+    act=g.kind==='project'?step+`<button class="${g.achieved?'p':''}" style="width:100%;margin-top:8px" data-a="achieve" data-id="${g.id}" aria-pressed="${!!g.achieved}">${g.achieved?'✓ できた（押すと0に戻す）':'できた！（0→1）'}</button>`:step+`<button class="${v?'p':''}" style="width:100%;margin-top:8px" data-a="tap" data-id="${g.id}" aria-pressed="${!!v}">${v?'✓ '+word:word}</button>`;
   }
   return `<div class="card"><div class="row"><h2 class="grow">${esc(g.name)}</h2><span class="sub">${KINDS[g.kind]}</span></div><div class="sub">${info}</div>${act}</div>`;
 }
@@ -81,7 +82,7 @@ function views(){
   if(tab==='today'){
     const d=parse(day),isNow=day===key(new Date());
     return `<div class="row card"><button data-a="move" data-n="-1" aria-label="前の日">‹</button><div class="grow" style="text-align:center"><b>${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）</b>${isNow?' 今日':''}</div><button data-a="move" data-n="1" aria-label="次の日" ${isNow?'disabled':''}>›</button></div>`+
-    (gs.length?gs.map(todayCard).join(''):`<div class="card">まず目標を1つ置きましょう。<br><button class="p" data-a="go" style="margin-top:8px">目標をつくる</button></div>`)+yearGrid();
+    (gs.length?'<div class="row" style="gap:4px;margin:8px 0">'+['habit','number','wish','project'].map(k=>`<button class="grow ${k===kind?'p':''}" style="padding-left:2px;padding-right:2px" data-a="kind" data-k="${k}" aria-pressed="${k===kind}">${KINDS[k]} ${gs.filter(g=>g.kind===k).length}</button>`).join('')+'</div>'+(gs.filter(g=>g.kind===kind).map(todayCard).join('')||`<div class="card">${KINDS[kind]}の目標はまだありません</div>`):`<div class="card">まず目標を1つ置きましょう。<br><button class="p" data-a="go" style="margin-top:8px">目標をつくる</button></div>`)+yearGrid();
   }
   if(tab==='goals'){
     const g=goals[editing]||{kind:'habit'};
@@ -96,6 +97,7 @@ function views(){
   const m=day.slice(0,7),[y,mo]=m.split('-').map(Number),len=new Date(y,mo,0).getDate();
   return `<div class="row card"><button data-a="month" data-n="-1" aria-label="前の月">‹</button><b class="grow" style="text-align:center">${y}年${mo}月</b><button data-a="month" data-n="1" aria-label="次の月" ${m>=key(new Date()).slice(0,7)?'disabled':''}>›</button></div>`+
   gs.map(g=>{const k=Object.keys(g.log||{}).filter(k=>k.startsWith(m)&&g.log[k]);
+    if(g.kind==='project'){const on=g.achieved&&g.achieved.slice(0,7)<=m;return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${on?'1　できた':'0　まだ'}</div></div>`}
     const sum=g.kind==='number'?`・計 ${+k.reduce((s,x)=>s+Number(g.log[x]),0).toFixed(2)}${esc(g.unit)}`:'';
     return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${k.length} / ${len}日${sum}</div><div class="bar"><b style="width:${k.length/len*100}%"></b></div></div>`}).join('')+
   `<div class="card"><label for="memo" style="margin:0">この月のひとこと（続いた理由、止まった理由、来月の調整）</label><textarea id="memo" rows="4" data-m="${m}">${esc(notes[m])}</textarea><button data-a="memo" style="margin-top:8px">保存</button></div>`+yearGrid();
@@ -122,6 +124,8 @@ document.addEventListener('click',e=>{
   if(a==='go'){tab='goals';render()}
   if(a==='move'){const d=parse(day);d.setDate(d.getDate()+ +b.dataset.n);day=key(d);render()}
   if(a==='month'){const d=parse(day.slice(0,7));d.setMonth(d.getMonth()+ +b.dataset.n);const k=key(d),now=key(new Date());day=k>now?now:k;render()}
+  if(a==='achieve'){const log={...g.log};if(g.achieved){if(g.added)delete log[g.achieved];put({...g,log,achieved:null,added:false})}else put({...g,achieved:day,added:!log[day],log:{...log,[day]:1}})}
+  if(a==='kind'){kind=b.dataset.k;render()}
   if(a==='tap'){const log={...g.log};if(log[day])delete log[day];else log[day]=1;put({...g,log})}
   if(a==='num'){const v=parseFloat($('n-'+g.id).value),log={...g.log};if(v>0)log[day]=v;else delete log[day];put({...g,log})}
   if(a==='step'){const steps=g.steps.map((s,i)=>i==b.dataset.i?{...s,done:true}:s);put({...g,steps,log:{...g.log,[day]:1}})}
@@ -137,7 +141,7 @@ document.addEventListener('submit',e=>{
   const old=goals[editing]||{id:'g'+Date.now().toString(36),created:Date.now(),log:{}};
   const steps=$('f-steps').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,done:!!(old.steps||[]).find(s=>s.t===t&&s.done)}));
   const g={...old,name,kind:$('f-kind').value,target:parseFloat($('f-target').value)||null,unit:$('f-unit').value.trim(),steps};
-  editing=null;tab='today';put(g);scrollTo(0,0);
+  editing=null;tab='today';kind=g.kind;put(g);scrollTo(0,0);
 });
 
 function localStore(){
