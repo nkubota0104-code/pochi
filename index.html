@@ -84,9 +84,9 @@ const labels={1:'',2:'▲',3:'',4:'◀',5:'',6:'▶',7:'',8:'▼',9:'','*':'',0:
 for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=k+'<small>'+labels[k]+'</small>';$('keys').append(b)}
 let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 let screen='home',cur=0;
-const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','一日一マス','カレンダー','外部アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','ichimasu','cal','ext','settings'];
+const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','一日一マス','外部アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','ichimasu','ext','settings'];
 const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import'],['pochi_dataを開く','github'],['pochiを開く','pochi']];let sub=0;
-const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude',new URL('go.html',location.href).href],['Map','map.html']];let es=0;
+const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude',new URL('go.html',location.href).href],['Map','map.html'],['Calendar','https://calendar.google.com/calendar/u/0/r']];let es=0;
 let game=null;
 const digits='0123456789';
 function openExt(i){es=i;if(exts[i][0]==='認証アプリ')return launch();startGame(Math.random()<.5?'memo':'timing')}
@@ -283,7 +283,7 @@ function press(k){
  if(screen==='menu'){if(k==='up')cur=(cur+menu.length-1)%menu.length;else if(k==='down')cur=(cur+1)%menu.length;else if(k==='ok')return pick(cur);else if(k.length===1&&'123456789'.includes(k)&&k<=menu.length)return pick(k-1);else if(k==='0'&&menu.length>9)return pick(9);else if(k==='R1')return show('home');return render()}
  if(screen==='game')return gameKey(k);
  if(screen==='clear'){if(k==='R1')show('ext');else if(k==='ok'){const u=exts[es][1];if(u.startsWith('http'))window.open(u,'_blank','noopener');else location.href=u}return}
- if(screen==='ext'){if(k==='up')es=(es+exts.length-1)%exts.length;else if(k==='down')es=(es+1)%exts.length;else if(k==='ok')return openExt(es);else if('1234'.includes(k)&&k.length===1)return openExt(k-1);else if(k==='R1')return show('menu');return render()}
+ if(screen==='ext'){if(k==='up')es=(es+exts.length-1)%exts.length;else if(k==='down')es=(es+1)%exts.length;else if(k==='ok')return openExt(es);else if('12345'.includes(k)&&k.length===1)return openExt(k-1);else if(k==='R1')return show('menu');return render()}
  if(screen==='settings'){if(k==='up')sub=(sub+conf.length-1)%conf.length;else if(k==='down')sub=(sub+1)%conf.length;else if(k==='ok')return pickConf(sub);else if('12345'.includes(k)&&k.length===1)return pickConf(k-1);else if(k==='R1')return show('menu');return render()}
  if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('settings');return}
  if(screen==='export')return exportKey(k);}
