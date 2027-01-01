@@ -31,7 +31,10 @@ label{display:block;margin-top:8px;font-size:12px;color:var(--sub)}
 <nav id="nav"><button data-t="today">今日</button><button data-t="goals">目標</button><button data-t="review">ふりかえり</button></nav>
 <script>
 const KINDS={habit:'習慣',project:'企画',number:'数字',wish:'抱負'};
-let kind='habit';
+const filt={today:'habit',goals:'all',review:'all'},ORD=['habit','number','wish','project'];
+function chips(gs){const ks=tab==='today'?ORD:['all',...ORD];return '<div class="row" style="gap:3px;margin:8px 0">'+ks.map(k=>`<button class="grow ${k===filt[tab]?'p':''}" style="padding-left:1px;padding-right:1px;white-space:nowrap" data-a="kind" data-k="${k}" aria-pressed="${k===filt[tab]}">${k==='all'?'全部':KINDS[k]} ${k==='all'?gs.length:gs.filter(g=>g.kind===k).length}</button>`).join('')+'</div>'}
+const pick=gs=>gs.filter(g=>filt[tab]==='all'||g.kind===filt[tab]).sort((a,b)=>ORD.indexOf(a.kind)-ORD.indexOf(b.kind));
+const none=()=>`<div class="card">${KINDS[filt[tab]]||''}の目標はまだありません</div>`;
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c||1)};
@@ -82,11 +85,11 @@ function views(){
   if(tab==='today'){
     const d=parse(day),isNow=day===key(new Date());
     return `<div class="row card"><button data-a="move" data-n="-1" aria-label="前の日">‹</button><div class="grow" style="text-align:center"><b>${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）</b>${isNow?' 今日':''}</div><button data-a="move" data-n="1" aria-label="次の日" ${isNow?'disabled':''}>›</button></div>`+
-    (gs.length?'<div class="row" style="gap:4px;margin:8px 0">'+['habit','number','wish','project'].map(k=>`<button class="grow ${k===kind?'p':''}" style="padding-left:2px;padding-right:2px" data-a="kind" data-k="${k}" aria-pressed="${k===kind}">${KINDS[k]} ${gs.filter(g=>g.kind===k).length}</button>`).join('')+'</div>'+(gs.filter(g=>g.kind===kind).map(todayCard).join('')||`<div class="card">${KINDS[kind]}の目標はまだありません</div>`):`<div class="card">まず目標を1つ置きましょう。<br><button class="p" data-a="go" style="margin-top:8px">目標をつくる</button></div>`)+yearGrid();
+    (gs.length?chips(gs)+(pick(gs).map(todayCard).join('')||none()):`<div class="card">まず目標を1つ置きましょう。<br><button class="p" data-a="go" style="margin-top:8px">目標をつくる</button></div>`)+yearGrid();
   }
   if(tab==='goals'){
     const g=goals[editing]||{kind:'habit'};
-    return gs.map(x=>`<div class="card row"><div class="grow"><h2>${esc(x.name)}</h2><div class="sub">${KINDS[x.kind]}</div></div><button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">${asking===x.id?'本当に削除':'削除'}</button></div>`).join('')+
+    return (gs.length?chips(gs):'')+(pick(gs).map(x=>`<div class="card row"><div class="grow"><h2>${esc(x.name)}</h2><div class="sub">${KINDS[x.kind]}</div></div><button data-a="edit" data-id="${x.id}">編集</button><button data-a="del" data-id="${x.id}">${asking===x.id?'本当に削除':'削除'}</button></div>`).join('')||(gs.length?none():''))+
     `<form class="card" id="form"><h2>${editing?'目標を編集':'目標を追加'}</h2>
     <label for="f-name">目標</label><input id="f-name" required maxlength="80" value="${esc(g.name)}" placeholder="例：ジムに行く">
     <label for="f-kind">種類</label><select id="f-kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${k===g.kind?'selected':''}>${v}</option>`).join('')}</select>
@@ -96,10 +99,10 @@ function views(){
   }
   const m=day.slice(0,7),[y,mo]=m.split('-').map(Number),len=new Date(y,mo,0).getDate();
   return `<div class="row card"><button data-a="month" data-n="-1" aria-label="前の月">‹</button><b class="grow" style="text-align:center">${y}年${mo}月</b><button data-a="month" data-n="1" aria-label="次の月" ${m>=key(new Date()).slice(0,7)?'disabled':''}>›</button></div>`+
-  gs.map(g=>{const k=Object.keys(g.log||{}).filter(k=>k.startsWith(m)&&g.log[k]);
+  (gs.length?chips(gs):'')+(pick(gs).map(g=>{const k=Object.keys(g.log||{}).filter(k=>k.startsWith(m)&&g.log[k]);
     if(g.kind==='project'){const on=g.achieved&&g.achieved.slice(0,7)<=m;return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${on?'1　できた':'0　まだ'}</div></div>`}
     const sum=g.kind==='number'?`・計 ${+k.reduce((s,x)=>s+Number(g.log[x]),0).toFixed(2)}${esc(g.unit)}`:'';
-    return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${k.length} / ${len}日${sum}</div><div class="bar"><b style="width:${k.length/len*100}%"></b></div></div>`}).join('')+
+    return `<div class="card"><h2>${esc(g.name)}</h2><div class="sub">${k.length} / ${len}日${sum}</div><div class="bar"><b style="width:${k.length/len*100}%"></b></div></div>`}).join('')||(gs.length?none():''))+
   `<div class="card"><label for="memo" style="margin:0">この月のひとこと（続いた理由、止まった理由、来月の調整）</label><textarea id="memo" rows="4" data-m="${m}">${esc(notes[m])}</textarea><button data-a="memo" style="margin-top:8px">保存</button></div>`+yearGrid();
 }
 
@@ -125,7 +128,7 @@ document.addEventListener('click',e=>{
   if(a==='move'){const d=parse(day);d.setDate(d.getDate()+ +b.dataset.n);day=key(d);render()}
   if(a==='month'){const d=parse(day.slice(0,7));d.setMonth(d.getMonth()+ +b.dataset.n);const k=key(d),now=key(new Date());day=k>now?now:k;render()}
   if(a==='achieve'){const log={...g.log};if(g.achieved){if(g.added)delete log[g.achieved];put({...g,log,achieved:null,added:false})}else put({...g,achieved:day,added:!log[day],log:{...log,[day]:1}})}
-  if(a==='kind'){kind=b.dataset.k;render()}
+  if(a==='kind'){filt[tab]=b.dataset.k;render()}
   if(a==='tap'){const log={...g.log};if(log[day])delete log[day];else log[day]=1;put({...g,log})}
   if(a==='num'){const v=parseFloat($('n-'+g.id).value),log={...g.log};if(v>0)log[day]=v;else delete log[day];put({...g,log})}
   if(a==='step'){const steps=g.steps.map((s,i)=>i==b.dataset.i?{...s,done:true}:s);put({...g,steps,log:{...g.log,[day]:1}})}
@@ -141,7 +144,7 @@ document.addEventListener('submit',e=>{
   const old=goals[editing]||{id:'g'+Date.now().toString(36),created:Date.now(),log:{}};
   const steps=$('f-steps').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,done:!!(old.steps||[]).find(s=>s.t===t&&s.done)}));
   const g={...old,name,kind:$('f-kind').value,target:parseFloat($('f-target').value)||null,unit:$('f-unit').value.trim(),steps};
-  editing=null;tab='today';kind=g.kind;put(g);scrollTo(0,0);
+  editing=null;tab='today';filt.today=g.kind;put(g);scrollTo(0,0);
 });
 
 function localStore(){
