@@ -1,0 +1,60 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>体の記録</title>
+<style>
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
+*{box-sizing:border-box;font-family:DotEn,DotJa,monospace;touch-action:manipulation}
+body{margin:0;padding:10px 10px 40px;background:#d9dbdd;color:#17191b;font-size:16px}
+input,textarea{width:100%;font-size:16px;padding:8px;border:2px solid #17191b;border-radius:3px;background:#f7f8f8;color:#17191b;margin:2px 0 8px}
+button{font-size:16px;padding:8px 10px;border:2px solid #17191b;border-radius:3px;background:#ff4fc3;color:#17191b;margin:0 4px 6px 0}
+.card{display:block;width:100%;text-align:left;background:#f7f8f8;margin:0 0 8px}
+.card small{display:block;opacity:.65}
+.on{background:#17191b;color:#ff4fc3}
+.box{border:2px dashed #17191b;padding:8px;margin:0 0 8px;white-space:pre-wrap;word-break:break-all}
+.over{background:#17191b;color:#ff4fc3;padding:2px 4px}
+h2{font-size:16px;margin:10px 0 4px}
+.row{display:flex;gap:6px}.row label{flex:1;min-width:0;font-size:13px}
+select{width:100%;font-size:16px;padding:8px;border:2px solid #17191b;border-radius:3px;background:#f7f8f8;color:#17191b}
+.item{display:flex;gap:6px;background:#f7f8f8;border:2px solid #17191b;border-radius:3px;padding:6px;margin:0 0 6px;word-break:break-all}.item span{flex:1}.item button{margin:0;padding:2px 8px}
+</style></head><body><div id="v"></div>
+<script>
+const K='pochi.karada',load=()=>{try{return JSON.parse(localStorage.getItem(K))||[]}catch(e){return[]}};
+const save=a=>{try{localStorage.setItem(K,JSON.stringify(a));return true}catch(e){return false}};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const v=document.getElementById('v');let adv=null;try{adv=JSON.parse(localStorage.getItem('pochi.advice'))}catch(e){}
+const av=document.createElement('div');v.before(av);
+function showAdvice(){av.textContent='';if(!adv)return;const h=document.createElement('h2'),b=document.createElement('div');h.textContent='Claudeのアドバイス '+adv.date;b.className='box';b.textContent=adv.text;av.append(h,b)}
+showAdvice();let day=ymd(new Date()),tab='meal',msg='';
+const el=(tag,text,cls,on)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(on)e.onclick=on;if(tag==='button')e.type='button';return e};
+const line=x=>x.type==='meal'?x.slot+'：'+x.text:x.type==='body'?'体重 '+x.kg+'kg':x.name+[x.kg&&' '+x.kg+'kg',x.reps&&' '+x.reps+'回',x.sets&&'×'+x.sets,x.min&&' '+x.min+'分'].filter(Boolean).join('');
+function add(o){const a=load();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:day,...o});msg=save(a)?'':'保存できませんでした';draw()}
+function input(box,label,type,mode){const l=el('label',label),i=document.createElement('input');i.type=type||'text';if(mode)i.inputMode=mode;i.setAttribute('aria-label',label);l.append(i);box.append(l);return i}
+const num=i=>{const n=parseFloat(i.value);return n>0?n:''};
+const slotNow=()=>{const h=new Date().getHours();return h<10?'朝':h<15?'昼':h<17?'間食':'夜'};
+function report(){const from=new Date();from.setDate(from.getDate()-13);const a=load().filter(x=>x.date>=ymd(from)).sort((x,y)=>x.date.localeCompare(y.date));
+ let out='直近2週間の食事と運動の記録です。アドバイスをください。',d='';for(const x of a){if(x.date!==d){d=x.date;out+='\n\n'+d}out+='\n・'+line(x)}return a.length?out:''}
+function draw(){v.textContent='';
+ const date=input(v,'日付','date');date.value=day;date.onchange=()=>{day=date.value||ymd(new Date());draw()};
+ const tabs=el('div');for(const [k,t] of [['meal','食事'],['ex','運動'],['body','体重']])tabs.append(el('button',t,tab===k?'on':'',()=>{tab=k;msg='';draw()}));v.append(tabs);
+ const f=document.createElement('form');v.append(f);let submit;
+ if(tab==='meal'){const s=document.createElement('select');s.setAttribute('aria-label','いつ');for(const t of ['朝','昼','夜','間食'])s.append(el('option',t));s.value=slotNow();f.append(s);const t=input(f,'食べたもの');t.placeholder='例：ごはん、焼き魚、味噌汁';
+  submit=()=>{if(t.value.trim())add({type:'meal',slot:s.value,text:t.value.trim()})}}
+ else if(tab==='ex'){const name=input(f,'種目');name.setAttribute('list','names');name.placeholder='例：レッグプレス、散歩';
+  const dl=el('datalist');dl.id='names';const past=load().filter(x=>x.type==='ex');for(const n of new Set([...past.map(x=>x.name),'レッグプレス','チェストプレス','バーティカルロー','バックエクステンション','アブドミナル','トルソーローテーション','エアロバイク','散歩']))dl.append(el('option',n));f.append(dl);
+  const r=el('div','','row');f.append(r);const kg=input(r,'重さkg','number','decimal'),reps=input(r,'回数','number','numeric'),sets=input(r,'セット','number','numeric'),min=input(r,'分','number','numeric');kg.step='any';
+  const prev=el('p');f.append(prev);
+  name.oninput=()=>{const p=past.filter(x=>x.name===name.value.trim()).sort((a,b)=>b.date.localeCompare(a.date))[0];prev.textContent=p?'前回（'+p.date+'）'+line(p):'';if(p){kg.value=p.kg;reps.value=p.reps;sets.value=p.sets;min.value=p.min}};
+  submit=()=>{if(name.value.trim())add({type:'ex',name:name.value.trim(),kg:num(kg),reps:num(reps),sets:num(sets),min:num(min)})}}
+ else{const kg=input(f,'体重kg','number','decimal');kg.step='0.1';submit=()=>{if(num(kg))add({type:'body',kg:num(kg)})}}
+ const ok=el('button','記録する');ok.type='submit';f.append(ok);f.onsubmit=e=>{e.preventDefault();submit()};
+ if(msg)v.append(el('p',msg));
+ v.append(el('h2','この日の記録'));const a=load().filter(x=>x.date===day);if(!a.length)v.append(el('p','まだありません'));
+ for(const x of a){const r=el('div','','item');r.append(el('span',line(x)));const del=el('button','✕','',()=>{if(del.dataset.arm){save(load().filter(y=>y.id!==x.id));draw()}else{del.dataset.arm='1';del.textContent='消す？'}});del.setAttribute('aria-label','削除');r.append(del);v.append(r)}
+ v.append(el('h2','Claudeに相談'));
+ v.append(el('button','直近2週間をコピー','',async e=>{const b=e.target,t=report();if(!t){b.textContent='記録がありません';return}try{await navigator.clipboard.writeText(t);b.textContent='コピーしました。チャットに貼ってね'}catch(x){b.textContent='コピーできませんでした'}}))}
+draw();
+async function advice(){let c;try{c=JSON.parse(localStorage.getItem('pochi.sync'))}catch(e){}if(!c)return;
+ try{const r=await fetch('https://api.github.com/repos/'+c.repo+'/contents/pochi/advice.json',{headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(!r.ok)return;
+ const j=await r.json();if(typeof j.text!=='string')return;adv={date:String(j.date||''),text:j.text};try{localStorage.setItem('pochi.advice',JSON.stringify(adv))}catch(e){}showAdvice()}catch(e){}}
+advice();
+for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+</script></body></html>
