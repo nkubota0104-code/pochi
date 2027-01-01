@@ -1,0 +1,52 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>投稿メモ</title>
+<style>
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
+*{box-sizing:border-box;font-family:DotEn,DotJa,monospace;touch-action:manipulation}
+body{margin:0;padding:10px 10px 40px;background:#d9dbdd;color:#17191b;font-size:16px}
+input,textarea{width:100%;font-size:16px;padding:8px;border:2px solid #17191b;border-radius:3px;background:#f7f8f8;color:#17191b;margin:2px 0 8px}
+button{font-size:16px;padding:8px 10px;border:2px solid #17191b;border-radius:3px;background:#ff4fc3;color:#17191b;margin:0 4px 6px 0}
+.card{display:block;width:100%;text-align:left;background:#f7f8f8;margin:0 0 8px}
+.card small{display:block;opacity:.65}
+.on{background:#17191b;color:#ff4fc3}
+.box{border:2px dashed #17191b;padding:8px;margin:0 0 8px;white-space:pre-wrap;word-break:break-all}
+.over{background:#17191b;color:#ff4fc3;padding:2px 4px}
+h2{font-size:16px;margin:10px 0 4px}
+</style></head><body><div id="v"></div>
+<script>
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const v=document.getElementById('v');let done=false,cur=null;
+const el=(tag,text,cls,on)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(on)e.onclick=on;if(tag==='button')e.type='button';return e};
+const full=p=>[p.body.trim(),p.tags.trim()].filter(Boolean).join('\n\n');
+function store(){const a=load('pochi.posts'),i=a.findIndex(x=>x.id===cur.id);cur.updatedAt=Date.now();if(i<0){if(!cur.title&&!cur.body&&!cur.tags)return;a.push(cur)}else a[i]=cur;save('pochi.posts',a)}
+function list(){cur=null;v.textContent='';
+ v.append(el('button','＋ 新しい投稿文','',()=>edit({id:uid(),title:'',body:'',tags:'',done:false})));
+ const tabs=el('div');for(const [t,d] of [['下書き',false],['投稿済み',true]])tabs.append(el('button',t,done===d?'on':'',()=>{done=d;list()}));v.append(tabs);
+ const a=load('pochi.posts').filter(x=>!!x.done===done).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
+ if(!a.length)v.append(el('p',done?'投稿済みはまだありません':'下書きはまだありません'));
+ for(const p of a){const b=el('button',p.title||p.body.split('\n')[0]||'（無題）','card',()=>edit({...p}));b.append(el('small',[...full(p)].length+'字'));v.append(b)}}
+const starts=[['紹介','【　】\n\nひとことで言うと：\n\nおすすめしたい人：\n\n心に残ったところ：\n'],['お知らせ','【お知らせ】\n\n何を：\nいつ：\nどこで：\n\n詳しくは\n'],['日記','今日は\n\n気づいたこと：\n']];
+function edit(p){cur=p;v.textContent='';scrollTo(0,0);
+ const field=(label,tag,key,rows)=>{v.append(el('h2',label));const e=document.createElement(tag);e.id=key;e.setAttribute('aria-label',label);if(rows)e.rows=rows;e.value=cur[key];e.oninput=()=>{cur[key]=e.value;store();count()};v.append(e);return e};
+ v.append(el('button','◀ 一覧へ','',list));
+ field('メモの名前（投稿されません）','input','title');
+ const tp=el('div');for(const [n,t] of starts)tp.append(el('button','型：'+n,'',()=>{body.value=body.value?body.value+'\n\n'+t:t;cur.body=body.value;store();count()}));v.append(tp);
+ const body=field('本文','textarea','body',10);
+ const tags=field('ハッシュタグ','textarea','tags',3);
+ const sets=el('div');v.append(sets);
+ const drawSets=()=>{sets.textContent='';sets.append(el('button','このタグを登録','',()=>{const t=tags.value.trim(),a=load('pochi.tagsets');if(t&&!a.some(x=>x.text===t)){a.push({id:uid(),text:t});save('pochi.tagsets',a);drawSets()}}));
+  for(const s of load('pochi.tagsets')){sets.append(el('button','＋'+s.text,'card',()=>{const have=tags.value.split(/\s+/);tags.value=[tags.value.trim(),s.text.split(/\s+/).filter(w=>!have.includes(w)).join(' ')].filter(Boolean).join(' ');cur.tags=tags.value;store();count()}))}
+  if(load('pochi.tagsets').length)sets.append(el('button','登録タグを全部消す','',e=>arm(e.target,()=>{save('pochi.tagsets',[]);drawSets()})))};drawSets();
+ const n=el('p');n.id='n';v.append(n);
+ v.append(el('h2','「…続きを読む」の前に見える目安'));const pre=el('div','','box');pre.id='pre';v.append(pre);
+ function count(){const t=full(cur),len=[...t].length,h=(t.match(/[#＃][^\s#＃]+/g)||[]).length;n.textContent='';n.append(el('span',len+' / 2200字',len>2200?'over':''),document.createTextNode('　'),el('span','タグ '+h+'個（5個以内が目安）',h>5?'over':''));pre.textContent=[...cur.body.trim()].slice(0,125).join('')||'（本文を入力してください）'}
+ count();
+ v.append(el('button','本文とタグをコピー','',async e=>{const b=e.target;try{await navigator.clipboard.writeText(full(cur));b.textContent='コピーしました'}catch(x){b.textContent='コピーできませんでした'}}));
+ v.append(el('button',cur.done?'下書きに戻す':'投稿済みにする','',()=>{cur.done=!cur.done;store();done=cur.done;list()}));
+ v.append(el('button','削除','',e=>arm(e.target,()=>{save('pochi.posts',load('pochi.posts').filter(x=>x.id!==cur.id));list()})))}
+function arm(b,f){if(b.dataset.arm)return f();b.dataset.arm='1';const t=b.textContent;b.textContent='もう一度押すと消えます';setTimeout(()=>{delete b.dataset.arm;b.textContent=t},3000)}
+list();
+for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+</script></body></html>
