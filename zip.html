@@ -1,0 +1,39 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ZIPを開く</title>
+<style>
+@font-face{font-family:DotEn;src:url(dot-en.woff2) format("woff2")}
+@font-face{font-family:DotJa;src:url(dot-ja.woff2) format("woff2")}
+*{box-sizing:border-box;font-family:DotEn,DotJa,monospace;touch-action:manipulation}
+body{margin:0;padding:10px 10px 40px;background:#d9dbdd;color:#17191b;font-size:16px;word-break:break-all}
+button,label{display:inline-block;font-size:16px;padding:8px 10px;border:2px solid #17191b;border-radius:3px;background:#ff4fc3;color:#17191b;margin:0 4px 6px 0}
+input{position:absolute;opacity:0;width:1px;height:1px}
+.item{background:#f7f8f8;border:2px solid #17191b;border-radius:3px;padding:6px;margin:0 0 6px}
+pre{white-space:pre-wrap;background:#f7f8f8;border:2px dashed #17191b;padding:8px;font-size:13px;max-height:50vh;overflow:auto}
+img{max-width:100%}
+</style></head><body>
+<label>ZIPファイルを選ぶ<input type="file" id="f" accept=".zip,application/zip"></label>
+<p id="msg"></p><div id="all"></div><div id="list"></div>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
+const TYPES={html:'text/html',js:'text/javascript',json:'application/json',txt:'text/plain',css:'text/css',csv:'text/csv',md:'text/markdown',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',pdf:'application/pdf',webmanifest:'application/manifest+json',woff2:'font/woff2'};
+async function unzip(buf){const d=new DataView(buf);let e=-1;for(let i=buf.byteLength-22;i>=0&&i>buf.byteLength-66000;i--)if(d.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)throw 0;
+ const n=d.getUint16(e+10,true);let p=d.getUint32(e+16,true),out=[],total=0;
+ for(let i=0;i<n;i++){const flag=d.getUint16(p+8,true),method=d.getUint16(p+10,true),size=d.getUint32(p+20,true),full=d.getUint32(p+24,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),off=d.getUint32(p+42,true);
+  const nb=new Uint8Array(buf,p+46,nl);let path;try{path=new TextDecoder('utf-8',{fatal:true}).decode(nb)}catch(x){path=new TextDecoder('shift_jis').decode(nb)}p+=46+nl+xl+cl;
+  if(path.endsWith('/')||path.startsWith('__MACOSX/'))continue;total+=full;if(total>100e6)throw 2;if(flag&1)throw 1;
+  const start=off+30+d.getUint16(off+26,true)+d.getUint16(off+28,true);let data=new Blob([new Uint8Array(buf,start,size)]);
+  if(method===8)data=await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();else if(method!==0)throw 0;
+  const name=path.split('/').pop();out.push(new File([data],name,{type:TYPES[name.split('.').pop().toLowerCase()]||'application/octet-stream'}))}
+ return out}
+const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b};
+async function share(files){if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(x){if(x.name!=='AbortError')say('共有できませんでした')}return}
+ if(files.length>1)return say('まとめて保存できません。1つずつ保存してください');
+ const a=document.createElement('a');a.href=URL.createObjectURL(files[0]);a.download=files[0].name;document.body.append(a);a.click();a.remove()}
+function show(files){$('all').textContent='';$('list').textContent='';say(files.length+'個のファイル');
+ if(files.length>1)$('all').append(btn('全部まとめて保存',()=>share(files)));
+ for(const f of files){const r=document.createElement('div');r.className='item';const t=document.createElement('div');t.textContent=f.name+'（'+Math.ceil(f.size/1024)+'KB）';const view=document.createElement('div');
+  r.append(t,btn('保存',()=>share([f])));
+  if(/^(text|image)\/|json/.test(f.type))r.append(btn('中を見る',async()=>{if(view.firstChild){view.textContent='';return}if(f.type.startsWith('image/')){const i=document.createElement('img');i.src=URL.createObjectURL(f);i.alt=f.name;view.append(i)}else{const pre=document.createElement('pre');pre.textContent=(await f.slice(0,20000).text());view.append(pre)}}));
+  r.append(view);$('list').append(r)}}
+$('f').onchange=async()=>{const z=$('f').files[0];if(!z)return;say('解凍中…');try{show(await unzip(await z.arrayBuffer()))}catch(x){say(x===1?'パスワード付きのZIPは開けません':x===2?'大きすぎて開けません':'開けませんでした')}$('f').value=''};
+for(const t of ['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+</script></body></html>

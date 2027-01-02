@@ -85,7 +85,7 @@ for(const k of ['1','2','3','4','5','6','7','8','9','*','0','#']){const b=docume
 let ac;function beep(f,d=.06){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 let screen='home',cur=0;
 const menu=['料理ノート','ほしい・やりたい','浪費の訓練帳','あしたメモ','感想メモ','一日一マス','投稿メモ','体の記録','外部アプリ','設定'],go=['ryori','hoshii','rouhi','ashita','kansou','ichimasu','sns','karada','ext','settings'];
-const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import'],['pochi_dataを開く','github'],['pochiを開く','pochi']];let sub=0;
+const conf=[['書き出し','export'],['同期設定','sync'],['読み込み','import'],['pochi_dataを開く','github'],['pochiを開く','pochi'],['Claude会話の登録','claude'],['ZIPを開く','zip']];let sub=0;
 const exts=[['Kindle','https://read.amazon.co.jp/kindle-library'],['Instagram','https://www.instagram.com/'],['Claude',new URL('go.html',location.href).href],['Map','https://www.google.com/maps'],['Calendar','https://calendar.google.com/calendar/u/0/r'],['Canva','https://www.canva.com/']];let es=0;
 let game=null;
 const digits='0123456789';
@@ -108,7 +108,8 @@ function gameKey(k){
  if(k!=='ok')return;if(g.pos>=5&&g.pos<=7){g.hit++;g.msg='いいね！'}else{g.hit=0;g.msg='はずれ。最初から'}
  return g.hit>=3?launch():render()}
 
-function pickConf(i){sub=i;const to=conf[i][1];if(to==='github'||to==='pochi'){window.open('https://github.com/nkubota0104-code/'+(to==='pochi'?'pochi':'pochi_data'),'_blank','noopener');render()}else if(to==='sync'){render();openSync()}else show(to)}
+function setClaude(){const old=localStorage.getItem('pochi.claude')||'';const v=prompt('開きたい会話のURLを貼ってください（空にすると新しい会話）',old);if(v===null)return;const u=v.trim();if(!u){localStorage.removeItem('pochi.claude');alert('新しい会話を開くようにしました')}else if(/^https:\/\/claude\.ai\/chat\/[\w-]+$/.test(u.split(/[?#]/)[0])){localStorage.setItem('pochi.claude',u.split(/[?#]/)[0]);alert('登録しました')}else alert('https://claude.ai/chat/ で始まるURLを貼ってください')}
+function pickConf(i){sub=i;const to=conf[i][1];if(to==='zip'){screen='settings';render();$('frame').src='zip.html';$('appname').textContent='ZIPを開く';$('app').hidden=false;return}if(to==='claude'){render();setClaude();return}if(to==='github'||to==='pochi'){window.open('https://github.com/nkubota0104-code/'+(to==='pochi'?'pochi':'pochi_data'),'_blank','noopener');render()}else if(to==='sync'){render();openSync()}else show(to)}
 function openApp(i){$('frame').src=go[i]+'.html';$('appname').textContent=menu[i];$('app').hidden=false}
 function closeApp(){$('app').hidden=true;$('frame').src='about:blank';setTimeout(sync,500)}
 function pick(i){cur=i;if(go[i]==='ext'){es=0;return show('ext')}if(i<8){openApp(i);render()}else if(go[i]==='sync')openSync();else if(go[i]==='cal')openCal();else{sub=0;show(go[i])}}
@@ -286,7 +287,7 @@ function press(k){
  if(screen==='game')return gameKey(k);
  if(screen==='clear'){if(k==='R1')show('ext');else if(k==='ok'){const u=exts[es][1];if(u.startsWith('http'))window.open(u,'_blank','noopener');else location.href=u}return}
  if(screen==='ext'){if(k==='up')es=(es+exts.length-1)%exts.length;else if(k==='down')es=(es+1)%exts.length;else if(k==='ok')return openExt(es);else if('123456'.includes(k)&&k.length===1)return openExt(k-1);else if(k==='R1')return show('menu');return render()}
- if(screen==='settings'){if(k==='up')sub=(sub+conf.length-1)%conf.length;else if(k==='down')sub=(sub+1)%conf.length;else if(k==='ok')return pickConf(sub);else if('12345'.includes(k)&&k.length===1)return pickConf(k-1);else if(k==='R1')return show('menu');return render()}
+ if(screen==='settings'){if(k==='up')sub=(sub+conf.length-1)%conf.length;else if(k==='down')sub=(sub+1)%conf.length;else if(k==='ok')return pickConf(sub);else if('1234567'.includes(k)&&k.length===1)return pickConf(k-1);else if(k==='R1')return show('menu');return render()}
  if(screen==='import'){if(k==='ok')$('kiroku').click();else if(k==='R1')show('settings');return}
  if(screen==='export')return exportKey(k);}
 document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
